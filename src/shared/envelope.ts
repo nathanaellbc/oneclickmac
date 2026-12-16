@@ -3,7 +3,10 @@ export type AppError = { kind: 'engine' | 'app' | 'offline'; reason: string; whe
 export type Envelope<T> = { ok: true; value: T } | { ok: false; error: AppError }
 
 function toAppError(e: unknown): AppError {
-  if (e && typeof e === 'object' && 'kind' in e && 'reason' in e) return e as AppError
+  if (e && typeof e === 'object' && 'kind' in e && 'reason' in e) {
+    const a = e as AppError
+    return a.where === undefined ? { kind: a.kind, reason: a.reason } : { kind: a.kind, reason: a.reason, where: a.where }
+  }
   return { kind: 'app', reason: e instanceof Error ? e.message : String(e) }
 }
 
@@ -19,4 +22,9 @@ export async function unwrap<T>(p: Promise<Envelope<T>>): Promise<T> {
   const r = await p
   if (r.ok) return r.value
   throw r.error
+}
+
+/** A real Error (stack, message) that also carries the fields the window shows. */
+export function appError(reason: string, kind: AppError['kind'] = 'app', where?: string): Error & AppError {
+  return Object.assign(new Error(reason), { kind, reason, where })
 }
