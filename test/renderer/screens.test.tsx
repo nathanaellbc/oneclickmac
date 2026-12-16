@@ -1,0 +1,142 @@
+import { describe, expect, test } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import App from '../../src/renderer/src/App'
+import { fakePlan, fakeCatalog, makeFakeApi } from '../../src/renderer/src/fake'
+import type { OcmApi } from '../../src/shared/types'
+
+const PHASE1 = 'Coming in the next version. Nothing was changed.'
+const setup = (patch: Partial<OcmApi> = {}) => {
+  const api: OcmApi = { ...makeFakeApi(0), ...patch }
+  const user = userEvent.setup()
+  render(<App api={api} />)
+  const open = async (step: RegExp): Promise<void> => user.click(within(screen.getByRole('navigation', { name: 'Install steps' })).getByRole('button', { name: step }))
+  return { api, user, open }
+}
+const toast = () => screen.getByRole('status')
+
+describe('Check this PC', () => {
+  test('shows the four cards and the table from the scan', async () => {
+    setup()
+    expect(await screen.findByText('NVIDIA GeForce RTX 3060 Ti')).toBeInTheDocument()
+    expect(screen.getAllByRole('article')).toHaveLength(4)
+    expect(screen.getByText(/MacPro7,1/)).toBeInTheDocument()
+  })
+  test('an engine error shows the engine’s reason and Scan again', async () => {
+    setup({ lastScan: async () => null, scan: () => Promise.reject({ kind: 'engine', reason: 'X' }) })
+    expect(await screen.findByText('X')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Scan again/ })).toBeEnabled()
+  })
+})
+
+describe('Pick macOS', () => {
+  test('blocked versions cannot be picked and say why', async () => {
+    const { user, open } = setup()
+    await open(/Pick macOS/)
+    const seq = await screen.findByRole('radio', { name: /15\.8\.4/ })
+    expect(seq).toHaveAttribute('aria-checked', 'true')
+    await user.click(screen.getByRole('radio', { name: /27\.3/ }))
+    expect(toast()).toHaveTextContent('Not available with the RTX 3060 Ti')
+    expect(seq).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: /27\.3/ })).toHaveTextContent(/capped at macOS Tahoe 26/)
+  })
+  test('the catalog offline shows the reason and Try again', async () => {
+    const { open } = setup({ versions: () => Promise.reject({ kind: 'offline', reason: "Can't reach Apple's software catalog. Check the internet connection and try again." }) })
+    await open(/Pick macOS/)
+    expect(await screen.findByText(/Can't reach Apple's software catalog/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
+  })
+  test('a cached catalog says how old it is', async () => {
+    const { open } = setup({ versions: async () => ({ catalog: { ...fakeCatalog, fromCache: true, fetchedAt: '2026-12-14T08:00:00.000Z' }, versions: (await makeFakeApi(0).versions()).versions }) })
+    await open(/Pick macOS/)
+    expect(await screen.findByText(/couldn’t be reached.*14 Dec 2026/)).toBeInTheDocument()
+  })
+})
+
+describe('Make room', () => {
+  test('preset 160 updates the size and the plan panel', async () => {
+    const { user, open } = setup()
+    await open(/Make room/)
+    await user.click(await screen.findByRole('button', { name: '160' }))
+    expect(await screen.findByRole('button', { name: /Use 160 GB for macOS/ })).toBeEnabled()
+    expect(await screen.findByText('Grow C: by 38 GB')).toBeInTheDocument()
+  })
+  test('continue is disabled when every place is blocked, and each says why', async () => {
+    const { open } = setup({ space: async () => [
+      { id: '0-shrink-3', disk: 0, kind: 'shrink', title: 'Shrink C:', detail: '', availableGB: 0, blockedReason: 'C: has only 9.3 GB free, so it can’t spare 80 GB and keep 25 GB for Windows.' }
+    ] })
+    await open(/Make room/)
+    expect(await screen.findByText(/can’t spare 80 GB/)).toBeInTheDocument()
+    expect(within(screen.getByRole('main')).getByRole('button', { name: /for macOS/ })).toBeDisabled()
+  })
+  test('BitLocker on the drive shows the recovery-key warning', async () => {
+    const { open } = setup({ plan: async (_id, gb) => ({ ...fakePlan(gb), bitlockerWarning: true }) })
+    await open(/Make room/)
+    expect(await screen.findByText(/BitLocker/)).toBeInTheDocument()
+    expect(screen.getByText(/recovery key/)).toBeInTheDocument()
+  })
+})
+
+describe('USB stick', () => {
+  test('no stick says plug one in', async () => {
+    const { open } = setup({ stick: async () => ({ state: 'none', others: [] }) })
+    await open(/USB stick/)
+    expect(await screen.findByText('Plug in a USB stick')).toBeInTheDocument()
+  })
+  test('a 1401 stick missing files lists them', async () => {
+    const { open } = setup({ stick: async () => ({ state: 'incomplete', letter: 'D', disk: 2, model: 'USB SanDisk 3.2Gen1', sizeBytes: 15354000000, missing: ['com.apple.recovery.boot/BaseSystem.dmg'], others: [] }) })
+    await open(/USB stick/)
+    expect(await screen.findByText('com.apple.recovery.boot/BaseSystem.dmg')).toBeInTheDocument()
+  })
+  test('a ready stick shows the backup match and the drive not offered', async () => {
+    const { open } = setup()
+    await open(/USB stick/)
+    expect(await screen.findByText('185 files match your EFI backup')).toBeInTheDocument()
+    expect(screen.getByText(/External USB 3.0/)).toBeInTheDocument()
+  })
+})
+
+describe('Download macOS', () => {
+  test('shows the real file facts and a not-started state', async () => {
+    const { user, open } = setup()
+    await open(/Download macOS/)
+    expect(await screen.findByText('15,654,809,255 bytes')).toBeInTheDocument()
+    expect(screen.getByText(/SHA-1 d02ea4817e8485199d8902c85a416ef50847cdcc/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Start download/ }))
+    expect(toast()).toHaveTextContent(PHASE1)
+  })
+})
+
+describe('Restart and install', () => {
+  test('required BIOS settings come from the guide, and the command copies', async () => {
+    const { user, open } = setup()
+    await open(/Restart and install/)
+    await user.click(await screen.findByRole('tab', { name: 'BIOS' }))
+    const vtd = (await screen.findByText('VT-d')).closest('li')!
+    expect(vtd).toHaveTextContent('REQUIRED')
+    await user.click(screen.getByRole('button', { name: /Copy/ }))
+    expect(await navigator.clipboard.readText()).toBe('sh /Volumes/1401/mac-install.sh')
+  })
+  test('restart buttons change nothing in phase 1', async () => {
+    const { user, open } = setup()
+    await open(/Restart and install/)
+    await user.click(await screen.findByRole('button', { name: /Restart now/ }))
+    expect(toast()).toHaveTextContent(PHASE1)
+  })
+})
+
+describe('EFI backups and Settings', () => {
+  test('backups list with file count', async () => {
+    const { open } = setup()
+    await open(/EFI backups/)
+    expect(await screen.findByText(/185 files/)).toBeInTheDocument()
+  })
+  test('a switch saves the setting', async () => {
+    const { api, user, open } = setup()
+    await open(/Settings/)
+    const sw = await screen.findByRole('switch', { name: 'Verbose boot' })
+    await user.click(sw)
+    expect(sw).toHaveAttribute('aria-checked', 'true')
+    expect((await api.settings()).verbose).toBe(true)
+  })
+})

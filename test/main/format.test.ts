@@ -14,3 +14,10 @@ test('macOS version maps to Darwin major', () => {
   expect(macosOf(24)).toBe('macOS 15')
   expect(macosOf(25)).toBe('macOS 26')
 })
+
+import { sizeText } from '../../src/shared/format'
+test('sizes under 1 GB show in MB, like Explorer', () => {
+  expect(sizeText(62075063)).toBe('59 MB')
+  expect(sizeText(888618627)).toBe('847 MB')
+  expect(sizeText(15354000000)).toBe('14.3 GB')
+})

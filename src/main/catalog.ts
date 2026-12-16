@@ -75,7 +75,10 @@ function readCache(file: string): Catalog | null {
 
 export async function loadCatalog(deps: CatalogDeps): Promise<Catalog> {
   try {
-    const products = (plist.parse(gunzipSync(await deps.fetch(CATALOG_URL)).toString('utf8')) as unknown as { Products: Record<string, Product> }).Products
+    const body = await deps.fetch(CATALOG_URL)
+    // Apple sends the .gz with Content-Encoding: gzip, so fetch() usually hands it over already unzipped.
+    const xml = (body[0] === 0x1f && body[1] === 0x8b ? gunzipSync(body) : body).toString('utf8')
+    const products = (plist.parse(xml) as unknown as { Products: Record<string, Product> }).Products
     const raw = parseCatalog(products)
     const withDist = await Promise.all(
       raw.map(async (r) => {

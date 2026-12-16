@@ -79,13 +79,15 @@ export async function scan(cfg: EngineConfig, outDir: string, onLine?: (l: strin
   return { reportPath, acpiDir }
 }
 
+/** 1401's `plan` takes no output folder (only `build` does); it works in its own temporary folder, so plans can run side by side. */
 export async function plan(cfg: EngineConfig, reportPath: string, acpiDir: string, darwin: number): Promise<PlanResult | AppError> {
   const r = await runEngine(cfg, ['-m', 'p1401', 'plan', reportPath, acpiDir, '--macos', String(darwin), '--json'])
   return planResult(tryJson(r.out) as Parameters<typeof planResult>[0], r.code, r.out)
 }
 
-export async function guide(cfg: EngineConfig, reportPath: string, configPlist: string, darwin: number): Promise<BiosGuide> {
-  const r = await runEngine(cfg, ['-m', 'p1401.guide', reportPath, configPlist, '--macos', String(darwin)])
+/** With a working config.plist, the full guide; without one, 1401's firmware-only review from the scan. */
+export async function guide(cfg: EngineConfig, reportPath: string, configPlist: string | null, darwin: number): Promise<BiosGuide> {
+  const r = await runEngine(cfg, configPlist ? ['-m', 'p1401.guide', reportPath, configPlist, '--macos', String(darwin)] : ['-m', 'p1401.guide', '--bios-only', reportPath])
   if (r.code !== 0) {
     const e = planResult(null, r.code, r.out) as AppError
     throw appError(e.reason, 'engine', e.where)

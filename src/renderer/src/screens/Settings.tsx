@@ -1,0 +1,53 @@
+import { useApp } from '../components/context'
+import { Icon } from '../components/Icon'
+import type { Settings } from '../../../shared/types'
+
+export function SettingsMain(): React.JSX.Element {
+  const { api, shared, setShared, toast } = useApp()
+  const s = shared.settings
+  const save = (patch: Partial<Settings>): void => {
+    if (!s) return
+    const next = { ...s, ...patch }
+    setShared({ settings: next })
+    api.saveSettings(next).catch((e) => toast(`Settings not saved: ${e?.reason ?? e}`))
+  }
+  const sw = (key: 'verbose' | 'keepInstaller' | 'removeInstall', label: string): React.JSX.Element => (
+    <button className="switch" role="switch" aria-checked={!!s?.[key]} aria-label={label} disabled={!s} onClick={() => save({ [key]: !s?.[key] })} />
+  )
+  return (
+    <>
+      <div className="head"><div><h1 className="h1">Settings</h1></div></div>
+      <div className="panel sq"><div className="rows">
+        <div className="set"><span><b>Show startup text (verbose boot)</b><span>Adds <code>-v</code> to the boot arguments. Useful when macOS stops on a black screen.</span></span>{sw('verbose', 'Verbose boot')}</div>
+        <div className="set"><span><b>OpenCore menu wait</b><span>How long the boot menu waits before starting the default entry.</span></span><span className="val">{s ? `${s.pickerTimeout} seconds` : '…'}</span></div>
+        <div className="set"><span><b>Keep a copy of the installer</b><span>Saves InstallAssistant.pkg to <code>%LOCALAPPDATA%\oneclickmac\cache</code> so a reinstall skips the download.</span></span>{sw('keepInstaller', 'Keep installer copy')}</div>
+        <div className="set"><span><b>Remove INSTALL after setup</b><span>Offers to give its 20 GB back to macOS the next time you open oneclickmac in Windows.</span></span>{sw('removeInstall', 'Remove install partition')}</div>
+        <div className="set"><span><b>Logs</b><span><code>%LOCALAPPDATA%\oneclickmac\logs</code></span></span><button className="btn sq" onClick={() => void api.openPath('%LOCALAPPDATA%\\oneclickmac\\logs')}><Icon name="folder" />Open</button></div>
+      </div></div>
+      <div className="panel sq"><h2 className="h2">Credits and licences</h2>
+        <div className="lic">
+          <span>oneclickmac continues 1401 by NullMoth</span><span>PolyForm Noncommercial 1.0.0</span>
+          <span>OpCore-Simplify, Hardware-Sniffer</span><span>BSD 3-Clause</span>
+          <span>OpenCore, Lilu, WhateverGreen, AppleALC, VirtualSMC</span><span>BSD 3-Clause</span>
+          <span>NullMoth NVIDIA driver 2.6.3</span><span>Its own terms, see the package</span>
+          <span>TeX Gyre Heros font</span><span>GUST Font License</span>
+          <span>macOS</span><span>Downloaded from Apple, never redistributed</span>
+        </div>
+        <span className="lede" style={{ margin: 0 }}>Free and noncommercial, like 1401.</span>
+      </div>
+    </>
+  )
+}
+
+export function SettingsSide(): React.JSX.Element {
+  return (
+    <>
+      <div className="side-h"><h2>About</h2></div>
+      <ul className="list">
+        <li className="card sq"><span className="ix sq"><Icon name="screen" style={{ width: 15 }} /></span><span className="t"><b>oneclickmac 0.1</b><span>Phase 1: reads only, changes nothing</span></span></li>
+        <li className="card sq"><span className="ix sq"><Icon name="chip" style={{ width: 15 }} /></span><span className="t"><b>1401 engine 2.6.3</b><span>Hardware scan and EFI builder</span></span></li>
+      </ul>
+      <p className="credit">Built on <a href="https://github.com/nullmoth/1401" target="_blank" rel="noreferrer">1401</a> by NullMoth.</p>
+    </>
+  )
+}

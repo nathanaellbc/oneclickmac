@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { MacVersion, OcmApi, ScanResult, Settings } from '../../../shared/types'
+import type { Store } from './store'
 
 export type ScreenId = 'check' | 'macos' | 'room' | 'usb' | 'download' | 'restart' | 'efi' | 'settings'
 export const ORDER: ScreenId[] = ['check', 'macos', 'room', 'usb', 'download', 'restart']
@@ -18,6 +19,7 @@ export interface Ctx {
   toast(msg: string): void
   shared: Shared
   setShared(patch: Partial<Shared>): void
+  store: Store
 }
 export const AppCtx = createContext<Ctx | null>(null)
 export function useApp(): Ctx {

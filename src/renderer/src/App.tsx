@@ -1,5 +1,5 @@
 import './styles/app.css'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { OcmApi } from '../../shared/types'
 import { gb } from '../../shared/format'
@@ -11,6 +11,8 @@ import { Stage } from './components/Stage'
 import { useToastState } from './components/Toast'
 import { reduceMotion } from './components/motion'
 import { SCREENS } from './screens/registry'
+import { Store, useStoreRes } from './components/store'
+import { loadScan, versionsKey } from './components/data'
 
 type Theme = 'light' | 'dark'
 interface LogLine { at: string; text: string }
@@ -21,17 +23,28 @@ export default function App({ api }: { api: OcmApi }): React.JSX.Element {
   const [theme, setThemeState] = useState<Theme>('light')
   const [log, setLog] = useState<LogLine[]>([])
   const [toastEl, toastRaw] = useToastState()
-  const [shared, setSharedState] = useState<Shared>({ scan: null, version: null, macGB: 120, candidateId: null, settings: null })
+  const [sharedState, setSharedState] = useState<Omit<Shared, 'scan'>>({ version: null, macGB: 120, candidateId: null, settings: null })
+  const store = useRef(new Store()).current
+  const [scanRes] = useStoreRes(store, 'scan', loadScan(api))
+  const [versionsRes] = useStoreRes(store, versionsKey(scanRes), () => api.versions())
+  const shared: Shared = useMemo(() => ({ ...sharedState, scan: scanRes.value ?? null }), [sharedState, scanRes.value])
 
   const note = useCallback((text: string) => setLog((l) => [...l.slice(-199), { at: new Date().toLocaleTimeString([], { hour12: false }), text }]), [])
   const toast = useCallback((m: string) => { toastRaw(m); note(m) }, [toastRaw, note])
   const setShared = useCallback((patch: Partial<Shared>) => setSharedState((s) => ({ ...s, ...patch })), [])
+  useEffect(() => {
+    if (scanRes.status === 'error') note(`scan: ${scanRes.error.reason}`)
+  }, [scanRes, note])
+  useEffect(() => {
+    const list = versionsRes.value?.versions
+    if (!list) return
+    setSharedState((s) => (s.version && list.some((x) => x.allowed && x.productId === s.version!.productId) ? s : { ...s, version: list.find((x) => x.recommended) ?? null }))
+  }, [versionsRes.value])
   const go = useCallback((id: ScreenId) => { setCurrent(id); setLogOpen(false) }, [])
 
   useEffect(() => {
     let live = true
     api.settings().then((s) => { if (!live) return; setShared({ settings: s }); setThemeState(s.theme); document.documentElement.dataset.theme = s.theme }).catch((e) => note(`settings: ${e?.reason ?? e}`))
-    api.lastScan().then((scan) => { if (live && scan) setShared({ scan }) }).catch(() => {})
     return () => { live = false }
   }, [api, setShared, note])
 
@@ -54,7 +67,7 @@ export default function App({ api }: { api: OcmApi }): React.JSX.Element {
 
   const v = shared.version
   const steps: RailStep[] = [
-    { id: 'check', label: 'Check this PC', icon: 'scan', sub: shared.scan ? 'Done' : 'Not scanned yet' },
+    { id: 'check', label: 'Check this PC', icon: 'scan', sub: scanRes.status === 'loading' ? 'Scanning…' : shared.scan ? 'Done' : 'Not scanned yet' },
     { id: 'macos', label: 'Pick macOS', icon: 'screen', sub: v ? `${v.name.replace(/^macOS /, '')} ${v.version}` : undefined },
     { id: 'room', label: 'Make room', icon: 'disk', sub: `${shared.macGB} GB for macOS` },
     { id: 'usb', label: 'USB stick', icon: 'usb' },
@@ -66,11 +79,11 @@ export default function App({ api }: { api: OcmApi }): React.JSX.Element {
     { id: 'settings', label: 'Settings', icon: 'gear' }
   ]
   const needsDriver = shared.scan?.cards.some((c) => c.status === 'extra')
-  const verdict = !shared.scan ? <>Checking this PC…</> : v
+  const verdict = scanRes.status === 'error' && !shared.scan ? <>The scan stopped. See Check this PC.</> : !shared.scan ? <>Checking this PC…</> : v
     ? <>This PC can run <b>{v.name} {v.version}</b>.{needsDriver ? ' One part needs an extra driver after setup.' : ''}</>
     : <>Scan done. Pick a macOS version next.</>
 
-  const ctx: Ctx = useMemo(() => ({ api, go, toast, shared, setShared }), [api, go, toast, shared, setShared])
+  const ctx: Ctx = useMemo(() => ({ api, go, toast, shared, setShared, store }), [api, go, toast, shared, setShared, store])
 
   return (
     <AppCtx.Provider value={ctx}>

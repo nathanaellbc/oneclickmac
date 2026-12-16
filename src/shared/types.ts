@@ -38,10 +38,12 @@ export interface OcmApi {
   bios(): Promise<BiosGuide>
   backups(): Promise<Backup[]>
   compareBackup(id: string): Promise<{ files: number; mismatched: string[] }>
+  /** Folder picker; the chosen folder is read in place (never copied) and remembered in settings. */
+  addBackupSource(): Promise<Backup[]>
   settings(): Promise<Settings>
   saveSettings(s: Settings): Promise<void>
   openPath(p: string): Promise<void>
   minimize(): void
   close(): void
 }
-export const API_METHODS = ['scan', 'lastScan', 'versions', 'disks', 'space', 'plan', 'stick', 'bios', 'backups', 'compareBackup', 'settings', 'saveSettings', 'openPath'] as const
+export const API_METHODS = ['scan', 'lastScan', 'versions', 'disks', 'space', 'plan', 'stick', 'bios', 'backups', 'compareBackup', 'addBackupSource', 'settings', 'saveSettings', 'openPath'] as const

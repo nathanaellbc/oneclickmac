@@ -1,2 +1,36 @@
-/** Every ipcMain.handle lives here (filled in by Task 9). */
-export function registerIpc(): void {}
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { join } from 'path'
+import { API_METHODS } from '../shared/types'
+import { wrap } from '../shared/envelope'
+import { engineConfig } from './engine'
+import { readDisks } from './disks'
+import { httpGet } from './catalog'
+import { dataDir, appendLog } from './log'
+import { makeService, type Service } from './service'
+
+/** Packaged: next to the app. Dev: the repo's resources folder. */
+const resources = (): string => (app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'resources'))
+
+/** Every ipcMain.handle lives here; the work itself is in service.ts. */
+export function registerIpc(): void {
+  const svc: Service = makeService({
+    engine: engineConfig(resources()),
+    data: dataDir,
+    readDisks: () => readDisks(join(resources(), 'scripts')),
+    fetch: httpGet,
+    pickFolder: async () => {
+      const win = BrowserWindow.getFocusedWindow()
+      const opts = { title: 'Pick a folder with a working EFI', properties: ['openDirectory' as const] }
+      const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+      return r.canceled ? null : (r.filePaths[0] ?? null)
+    },
+    open: async (p) => { const err = await shell.openPath(p); if (err) throw new Error(err) },
+    driveRoot: (l) => `${l}:\\`
+  })
+  for (const m of API_METHODS) {
+    ipcMain.handle(`ocm:${m}`, (_e, ...args: unknown[]) => wrap(async () => {
+      const r = await (svc[m] as (...a: unknown[]) => Promise<unknown>)(...args)
+      return r
+    }).then((env) => { if (!env.ok) appendLog('api', `${m} failed: ${env.error.reason}`); return env }))
+  }
+}

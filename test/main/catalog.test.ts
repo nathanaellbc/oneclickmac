@@ -33,6 +33,12 @@ describe('parsing', () => {
 })
 
 describe('loading', () => {
+  test('a catalog the HTTP layer already unzipped (Content-Encoding: gzip) still reads', async () => {
+    const { gunzipSync } = await import('zlib')
+    const plain = async (url: string): Promise<Buffer> => (url === CATALOG_URL ? gunzipSync(gz) : okFetch(url))
+    const c = await loadCatalog({ fetch: plain, cacheFile: tmp() })
+    expect(c.versions[0].version).toBe('27.3')
+  })
   test('keeps the newest installer of each macOS, newest first', async () => {
     const c = await loadCatalog({ fetch: okFetch, cacheFile: tmp(), now: () => new Date('2026-12-16T20:00:00Z') })
     expect(c.fromCache).toBe(false)

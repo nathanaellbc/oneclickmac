@@ -1,0 +1,138 @@
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'fs'
+import { join, resolve } from 'path'
+import type { Backup, Disk, OcmApi, ScanResult, Settings } from '../shared/types'
+import { appError, type AppError } from '../shared/envelope'
+import { loadCatalog } from './catalog'
+import { findSpace, makePlan } from './plan'
+import { guide, plan as enginePlan, scan as engineScan, type EngineConfig, type PlanResult } from './engine'
+import { listVersions } from './versions'
+import { describeEfi, hardwareRows } from './efiinfo'
+import { findStick, stickStatus } from './stick'
+import { compare, listBackups, manifest } from './backups'
+import { cleanSettings, loadSettings, saveSettings } from './settings'
+import { appendLog } from './log'
+
+export interface ServiceDeps {
+  engine: EngineConfig
+  /** A path inside %LOCALAPPDATA%\oneclickmac. */
+  data(...parts: string[]): string
+  readDisks(): Promise<Disk[]>
+  fetch(url: string): Promise<Buffer>
+  pickFolder(): Promise<string | null>
+  open(path: string): Promise<void>
+  /** Where a drive letter's files are read from (tests point it at a folder). */
+  driveRoot(letter: string): string
+}
+export type Service = Omit<OcmApi, 'minimize' | 'close'>
+
+/** The macOS versions 1401 is asked about after a scan: Sequoia, Tahoe, and the newest. */
+export const ASK_DARWIN = [24, 25, 26]
+const PREFERRED = 24
+/** Notes about what a fresh 1401 build would pick; a working EFI decides these instead. */
+const FRESH_BUILD_ONLY = /^(Wi-Fi|Bluetooth|Audio|USB):/
+const LOGS_TOKEN = '%localappdata%\\oneclickmac\\logs'
+type Plans = Record<number, PlanResult | AppError>
+const isPlan = (p: PlanResult | AppError | undefined): p is PlanResult => !!p && 'ok' in p && p.ok
+const asError = (e: unknown): AppError => {
+  const o = e as Partial<AppError> & { message?: string }
+  return typeof o?.reason === 'string' ? { kind: o.kind ?? 'engine', reason: o.reason, ...(o.where ? { where: o.where } : {}) } : { kind: 'engine', reason: o?.message ?? String(e) }
+}
+
+export function makeService(d: ServiceDeps): Service {
+  const settingsFile = (): string => d.data('settings.json')
+  const lastFile = (): string => d.data('scan', 'last.json')
+  let plans: Plans = {}
+  let disksCache: Disk[] | null = null
+
+  const settings = (): Settings => loadSettings(settingsFile())
+  const sources = (): string[] => settings().backupSources
+  const backups = async (): Promise<Backup[]> => (await listBackups(sources())).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  /** The working config.plist from the first backup folder that has one. */
+  const workingConfig = (): string | null => sources().map((s) => join(s, 'EFI', 'OC', 'config.plist')).find((p) => existsSync(p)) ?? null
+  const freshDisks = async (): Promise<Disk[]> => (disksCache = await d.readDisks())
+
+  const readLast = (): { scan: ScanResult; plans: Plans } | null => {
+    try {
+      const j = JSON.parse(readFileSync(lastFile(), 'utf8')) as { scan: ScanResult; plans: Plans }
+      if (!j.scan || !existsSync(j.scan.reportPath)) return null
+      plans = j.plans ?? {}
+      return j
+    } catch {
+      return null
+    }
+  }
+
+  return {
+    async scan() {
+      // 1401 refuses a folder that already holds a scan, so old hardware is never reused: a new folder each time.
+      const out = d.data('scan', new Date().toISOString().replace(/[:.]/g, '-'))
+      const { reportPath, acpiDir } = await engineScan(d.engine, out)
+      const results = await Promise.all(ASK_DARWIN.map((n) => enginePlan(d.engine, reportPath, acpiDir, n).catch(asError)))
+      plans = Object.fromEntries(ASK_DARWIN.map((n, i) => [n, results[i]]))
+      const ok = ASK_DARWIN.filter((n) => isPlan(plans[n]))
+      const chosen = ok.includes(PREFERRED) ? PREFERRED : ok.length ? Math.max(...ok) : 0
+      const base = chosen ? (plans[chosen] as PlanResult) : null
+      const cfg = workingConfig()
+      let efi
+      try { efi = cfg ? describeEfi(cfg) : undefined } catch (e) { appendLog('scan', `working config.plist not readable: ${String(e)}`) }
+      const { cards, rows } = base ? hardwareRows(base, efi) : { cards: [], rows: [] }
+      const scan: ScanResult = {
+        at: new Date().toISOString(), reportPath, acpiDir, cards, rows,
+        notices: base ? base.notices.filter((n) => !n.includes('\n') && !(efi && FRESH_BUILD_ONLY.test(n))) : [...new Set(Object.values(plans).map((p) => (p as AppError).reason))],
+        smbios: efi?.smbios || base?.smbios || '', darwinChosen: chosen
+      }
+      mkdirSync(d.data('scan'), { recursive: true })
+      writeFileSync(lastFile(), JSON.stringify({ scan, plans }))
+      return scan
+    },
+    async lastScan() { return readLast()?.scan ?? null },
+    async versions() {
+      if (!Object.keys(plans).length) readLast()
+      const catalog = await loadCatalog({ fetch: d.fetch, cacheFile: d.data('catalog.json') })
+      return { catalog, versions: listVersions(catalog, plans) }
+    },
+    disks: freshDisks,
+    async space() { return findSpace(await freshDisks()) },
+    async plan(id, macGB) {
+      const all = disksCache ?? (await freshDisks())
+      const c = findSpace(all).find((x) => x.id === id)
+      if (!c) throw appError('That place for macOS isn’t available any more. The disks changed since they were read; open Make room again.')
+      return makePlan(c, all, Number(macGB))
+    },
+    async stick() {
+      const list = await backups()
+      return stickStatus(await freshDisks(), list[0], d.driveRoot)
+    },
+    async bios() {
+      const last = readLast()
+      if (!last) throw appError('Scan this PC first. The BIOS list comes from the scan.')
+      return guide(d.engine, last.scan.reportPath, workingConfig(), last.scan.darwinChosen || PREFERRED)
+    },
+    backups,
+    async compareBackup(id) {
+      const b = (await backups()).find((x) => x.id === id)
+      if (!b) throw appError('That backup folder is gone.')
+      const s = findStick(await freshDisks())
+      if (!s) throw appError('Plug in the 1401 stick to compare it.')
+      return compare(await manifest(d.driveRoot(s.letter)), await manifest(b.path))
+    },
+    async addBackupSource() {
+      const dir = await d.pickFolder()
+      if (!dir) return backups()
+      if (!existsSync(join(dir, 'EFI'))) throw appError('That folder has no EFI folder in it. Pick the folder that holds EFI, like the root of a 1401 stick.')
+      const s = settings()
+      if (!s.backupSources.some((x) => resolve(x).toLowerCase() === resolve(dir).toLowerCase())) saveSettings(settingsFile(), { ...s, backupSources: [...s.backupSources, dir] })
+      return backups()
+    },
+    async settings() { return settings() },
+    async saveSettings(s) { saveSettings(settingsFile(), cleanSettings(s)) },
+    async openPath(p) {
+      let target = String(p)
+      if (target.toLowerCase() === LOGS_TOKEN) { target = d.data('logs'); mkdirSync(target, { recursive: true }) }
+      let dir = false
+      try { dir = statSync(target).isDirectory() } catch { dir = false }
+      if (!dir) throw appError(`oneclickmac only opens folders, and this isn’t one: ${target}`)
+      await d.open(target)
+    }
+  }
+}

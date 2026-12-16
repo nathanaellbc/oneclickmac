@@ -319,7 +319,7 @@ table.hw { width: 100%; border-collapse: collapse; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 
 /* app-only states */
-.skeleton { background: linear-gradient(90deg, var(--rail) 0 40%, color-mix(in srgb, var(--rail) 55%, var(--line)) 50%, var(--rail) 60% 100%); background-size: 300% 100%; animation: shimmer 1.4s linear infinite; border-radius: var(--r-s); }
+.skeleton { background: linear-gradient(90deg, var(--rail) 0 40%, color-mix(in srgb, var(--rail) 55%, var(--line)) 50%, var(--rail) 60% 100%); background-size: 300% 100%; border-radius: var(--r-s); }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 .err { border: 1px solid color-mix(in srgb, var(--red) 35%, var(--line)); background: var(--red-soft); color: var(--ink); border-radius: var(--r-l); padding: 18px 20px; display: flex; gap: 12px; align-items: flex-start; }
 .err svg { color: var(--red); width: 20px; height: 20px; margin-top: 1px; }

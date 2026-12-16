@@ -29,24 +29,30 @@ export const fakeScan: ScanResult = {
   ]
 }
 
-const entry = (name: string, version: string, build: string, darwin: number, productId: string, sizeBytes: number, sha1: string) => ({
+const entry = (name: string, version: string, build: string, darwin: number, productId: string, sizeBytes: number, sha1: string, path: string) => ({
   name, version, build, darwin, productId, sizeBytes, sha1,
-  url: `https://swcdn.apple.com/content/downloads/fake/${productId}/InstallAssistant.pkg`,
-  integrityUrl: `https://swcdn.apple.com/content/downloads/fake/${productId}/InstallAssistant.pkg.integrityDataV1`
+  url: `https://swcdn.apple.com/content/downloads/${path}/InstallAssistant.pkg`,
+  integrityUrl: `https://swcdn.apple.com/content/downloads/${path}/InstallAssistant.pkg.integrityDataV1`
 })
+/** Apple's catalog as read on 2026-12-16: the newest installer per macOS. */
 export const fakeCatalog: Catalog = {
   fetchedAt: '2026-12-16T19:30:00Z',
   fromCache: false,
   versions: [
-    entry('macOS Sequoia', '15.8.3', '24H241', 24, '142-54123', 15667278673, '7d502ecd6d44cc6434f6d47ff235070554c1c612'),
-    entry('macOS Tahoe', '26.7.3', '25G342', 25, '142-54128', 18388869343, ''),
-    entry('macOS 27 Golden Gate', '27.2.1', '26B131', 26, '142-52990', 17806604888, '')
+    entry('macOS 27 Golden Gate', '27.3', '26C62', 26, '142-81311', 18036135133, 'd004012049e8465c53f32166fa4712c1fa8b5d47', '14/21/142-81311-A_95T7MUXHJI/cs1e1tighchvfvkr9nds7jeljkl08cf1e5'),
+    entry('macOS Tahoe', '26.7.4', '25G429', 25, '142-74223', 18391199226, '13c7d3da6ab7f7628d088bcb9eb3702bea408294', '41/14/142-74223-A_H5G5MXYK6W/pda2h5x998ukm40i2pciefgiko6caf3llw'),
+    entry('macOS Sequoia', '15.8.4', '24H326', 24, '142-73801', 15654809255, 'd02ea4817e8485199d8902c85a416ef50847cdcc', '23/16/142-73801-A_0DHIZZEYHL/j965qb841nvd926ss308m4recrivzmfo6g'),
+    entry('macOS Sonoma', '14.8.9', '23J631', 23, '142-00001', 13900000000, '', 'fake/sonoma'),
+    entry('macOS Ventura', '13.7.8', '22H730', 22, '142-00002', 12500000000, '', 'fake/ventura'),
+    entry('macOS Monterey', '12.7.6', '21H1320', 21, '142-00003', 12400000000, '', 'fake/monterey')
   ]
 }
+const notAsked = (d: number): string => `1401 was not asked about macOS ${d - 9} on this PC.`
 export const fakeVersions: MacVersion[] = [
-  { ...fakeCatalog.versions[0], allowed: true, recommended: true },
+  { ...fakeCatalog.versions[2], allowed: true, recommended: true },
   { ...fakeCatalog.versions[1], allowed: true, recommended: false },
-  { ...fakeCatalog.versions[2], allowed: false, recommended: false, reason: 'There’s no NullMoth driver for macOS 27 yet, so the RTX 3060 Ti would have no acceleration.' }
+  { ...fakeCatalog.versions[0], allowed: false, recommended: false, reason: 'This PC is capped at macOS Tahoe 26: OpenCore-Simplify\'s compatibility check offers macOS versions up to macOS Tahoe 26 for its hardware, and Darwin 26 is not among them. Pick macOS 26 Tahoe in 1401 and build again.' },
+  ...fakeCatalog.versions.slice(3).map((v) => ({ ...v, allowed: false, recommended: false, reason: notAsked(v.darwin) }))
 ]
 
 const G = 1024 ** 3
@@ -54,7 +60,7 @@ export const fakeDisks: Disk[] = [
   { number: 0, model: 'ADATA SX6000PNP', bus: 'NVMe', style: 'GPT', size: 476.9 * G, isSystem: true, isBoot: true, partitions: [
     { disk: 0, number: 1, kind: 'efi', offset: 1048576, size: 0.2 * G },
     { disk: 0, number: 2, kind: 'msr', offset: 0.2 * G, size: 16 * 1024 ** 2 },
-    { disk: 0, number: 3, kind: 'ntfs', letter: 'C', label: '', offset: 0.22 * G, size: 257.1 * G, free: 4.2 * G },
+    { disk: 0, number: 3, kind: 'ntfs', letter: 'C', label: '', offset: 0.22 * G, size: 257.1 * G, free: 9.3 * G },
     { disk: 0, number: 4, kind: 'apfs', label: 'Data', offset: 257.32 * G, size: 100 * G },
     { disk: 0, number: 5, kind: 'apfs', label: 'Macintosh HD', offset: 357.32 * G, size: 118 * G }
   ] },
@@ -67,7 +73,7 @@ export const fakeDisks: Disk[] = [
 ]
 export const fakeSpace: SpaceCandidate[] = [
   { id: '0-reuse', disk: 0, kind: 'reuse-apfs', title: 'Old macOS space', detail: 'ADATA SX6000PNP · 218 GB in two APFS partitions, next to C:', availableGB: 218, partitions: [4, 5], growsPartition: 3 },
-  { id: '0-shrink-3', disk: 0, kind: 'shrink', title: 'Shrink C:', detail: 'C: has 4.2 GB free.', availableGB: 0, blockedReason: 'C: has only 4.2 GB free, so it can’t spare 80 GB.' }
+  { id: '0-shrink-3', disk: 0, kind: 'shrink', title: 'Shrink C:', detail: 'C: has 9.3 GB free.', availableGB: 0, blockedReason: 'C: has only 9.3 GB free, so it can’t spare 80 GB and keep 25 GB for Windows.' }
 ]
 export function fakePlan(macGB: number): DiskPlan {
   const mac = Math.max(60, Math.min(198, Math.round(macGB)))
@@ -81,7 +87,7 @@ export function fakePlan(macGB: number): DiskPlan {
       { op: 'create', disk: 0, label: 'INSTALL', sizeGB: 20, fs: 'exFAT' }
     ],
     confirmWord: 'ERASE', macGB: mac, installGB: 20, backToWindowsGB: back,
-    cAfterGB: Math.round((257.1 + back) * 10) / 10, cFreeAfterGB: Math.round((4.2 + back) * 10) / 10, bitlockerWarning: false
+    cAfterGB: Math.round((257.1 + back) * 10) / 10, cFreeAfterGB: Math.round((9.3 + back) * 10) / 10, bitlockerWarning: false
   }
 }
 export const fakeStick: StickStatus = {
@@ -123,6 +129,7 @@ export function makeFakeApi(delay = 300): OcmApi {
     bios: () => later(fakeBios, delay),
     backups: () => later(fakeBackups, delay),
     compareBackup: () => later({ files: 185, mismatched: [] }, delay),
+    addBackupSource: () => later(fakeBackups, delay),
     settings: () => later(settings, delay),
     saveSettings: async (s) => { settings = structuredClone(s) },
     openPath: async () => {},
