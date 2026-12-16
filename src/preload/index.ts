@@ -1,22 +1,11 @@
-import { contextBridge } from 'electron'
-import { electronAPI } from '@electron-toolkit/preload'
+import { contextBridge, ipcRenderer } from 'electron'
+import { API_METHODS, type OcmApi } from '../shared/types'
+import { unwrap } from '../shared/envelope'
 
-// Custom APIs for renderer
-const api = {}
+const api = Object.fromEntries(
+  API_METHODS.map((m) => [m, (...args: unknown[]) => unwrap(ipcRenderer.invoke(`ocm:${m}`, ...args))])
+) as unknown as OcmApi
+api.minimize = () => ipcRenderer.send('win:minimize')
+api.close = () => ipcRenderer.send('win:close')
 
-// Use `contextBridge` APIs to expose Electron APIs to
-// renderer only if context isolation is enabled, otherwise
-// just add to the DOM global.
-if (process.contextIsolated) {
-  try {
-    contextBridge.exposeInMainWorld('electron', electronAPI)
-    contextBridge.exposeInMainWorld('api', api)
-  } catch (error) {
-    console.error(error)
-  }
-} else {
-  // @ts-ignore (define in dts)
-  window.electron = electronAPI
-  // @ts-ignore (define in dts)
-  window.api = api
-}
+contextBridge.exposeInMainWorld('ocm', api)

@@ -1,0 +1,132 @@
+import type { Backup, BiosGuide, Catalog, Disk, DiskPlan, MacVersion, OcmApi, ScanResult, Settings, SpaceCandidate, StickStatus } from '../../shared/types'
+
+/** Read-only data recorded from the author's PC on 2026-12-16; used by `npm run dev:fake` and the UI tests. */
+export const fakeScan: ScanResult = {
+  at: '2026-12-16T19:30:00Z',
+  reportPath: 'C:\\fake\\Report.json',
+  acpiDir: 'C:\\fake\\ACPI',
+  smbios: 'MacPro7,1',
+  darwinChosen: 24,
+  notices: [
+    'NullMoth driver: NVIDIA GeForce RTX 3060 Ti selected for macOS 15 (Darwin 24).',
+    'Intel UHD Graphics 770 is disabled: macOS drives the NVIDIA card.',
+    'Above 4G Decoding and Resizable BAR must be on for the NVIDIA driver.'
+  ],
+  cards: [
+    { part: 'Processor', name: 'Intel Core i5-13600K', detail: 'Works, 6 performance and 8 efficiency cores, shown to macOS by CpuTopologyRebuild.', status: 'works' },
+    { part: 'Graphics', name: 'NVIDIA GeForce RTX 3060 Ti', detail: 'Basic display while installing. Full acceleration once the NullMoth driver is in, which is why macOS 15 or 26.', status: 'extra' },
+    { part: 'Wi-Fi & Bluetooth', name: 'Intel AX211', detail: 'Works, Wi-Fi through ForbiddenItlwm, Bluetooth through IntelBluetoothFirmware.', status: 'works' },
+    { part: 'Audio', name: 'Realtek ALC897', detail: 'Works through AppleALC, layout 12, with SimpleHDA.', status: 'works' }
+  ],
+  rows: [
+    { part: 'Board', name: 'ASRock B760M-ITX/D4 WiFi', detail: 'Mac identity: MacPro7,1.', status: 'works' },
+    { part: 'Processor ID', name: 'Shown to macOS as a Comet Lake CPU', detail: 'Raptor Lake is not in Apple’s list, so the EFI reports a close relative.', status: 'works' },
+    { part: 'Built-in graphics', name: 'Intel UHD Graphics 770', detail: 'Turned off. The RTX card drives every screen.', status: 'off' },
+    { part: 'HDMI audio', name: 'NVIDIA HD Audio', detail: 'Turned off. Use the Realtek output instead.', status: 'off' },
+    { part: 'Ethernet', name: 'Realtek RTL8125', detail: 'Works through RealtekRTL8111.', status: 'works' },
+    { part: 'USB', name: 'Mapped ports', detail: 'USBToolBox with UTBMap.', status: 'works' },
+    { part: 'Storage', name: 'ADATA SX6000PNP', detail: 'Works, power fix from NVMeFix.', status: 'works' }
+  ]
+}
+
+const entry = (name: string, version: string, build: string, darwin: number, productId: string, sizeBytes: number, sha1: string) => ({
+  name, version, build, darwin, productId, sizeBytes, sha1,
+  url: `https://swcdn.apple.com/content/downloads/fake/${productId}/InstallAssistant.pkg`,
+  integrityUrl: `https://swcdn.apple.com/content/downloads/fake/${productId}/InstallAssistant.pkg.integrityDataV1`
+})
+export const fakeCatalog: Catalog = {
+  fetchedAt: '2026-12-16T19:30:00Z',
+  fromCache: false,
+  versions: [
+    entry('macOS Sequoia', '15.8.3', '24H241', 24, '142-54123', 15667278673, '7d502ecd6d44cc6434f6d47ff235070554c1c612'),
+    entry('macOS Tahoe', '26.7.3', '25G342', 25, '142-54128', 18388869343, ''),
+    entry('macOS 27 Golden Gate', '27.2.1', '26B131', 26, '142-52990', 17806604888, '')
+  ]
+}
+export const fakeVersions: MacVersion[] = [
+  { ...fakeCatalog.versions[0], allowed: true, recommended: true },
+  { ...fakeCatalog.versions[1], allowed: true, recommended: false },
+  { ...fakeCatalog.versions[2], allowed: false, recommended: false, reason: 'There’s no NullMoth driver for macOS 27 yet, so the RTX 3060 Ti would have no acceleration.' }
+]
+
+const G = 1024 ** 3
+export const fakeDisks: Disk[] = [
+  { number: 0, model: 'ADATA SX6000PNP', bus: 'NVMe', style: 'GPT', size: 476.9 * G, isSystem: true, isBoot: true, partitions: [
+    { disk: 0, number: 1, kind: 'efi', offset: 1048576, size: 0.2 * G },
+    { disk: 0, number: 2, kind: 'msr', offset: 0.2 * G, size: 16 * 1024 ** 2 },
+    { disk: 0, number: 3, kind: 'ntfs', letter: 'C', label: '', offset: 0.22 * G, size: 257.1 * G, free: 4.2 * G },
+    { disk: 0, number: 4, kind: 'apfs', label: 'Data', offset: 257.32 * G, size: 100 * G },
+    { disk: 0, number: 5, kind: 'apfs', label: 'Macintosh HD', offset: 357.32 * G, size: 118 * G }
+  ] },
+  { number: 1, model: 'External USB 3.0', bus: 'USB', style: 'GPT', size: 931.5 * G, isSystem: false, isBoot: false, partitions: [
+    { disk: 1, number: 1, kind: 'ntfs', letter: 'F', label: 'DATA', offset: 1048576, size: 931.5 * G, free: 104.1 * G }
+  ] },
+  { number: 2, model: 'USB SanDisk 3.2Gen1', bus: 'USB', style: 'MBR', size: 14.3 * G, isSystem: false, isBoot: false, partitions: [
+    { disk: 2, number: 1, kind: 'fat32', letter: 'D', label: '1401', offset: 1048576, size: 14.3 * G, free: 13.1 * G }
+  ] }
+]
+export const fakeSpace: SpaceCandidate[] = [
+  { id: '0-reuse', disk: 0, kind: 'reuse-apfs', title: 'Old macOS space', detail: 'ADATA SX6000PNP · 218 GB in two APFS partitions, next to C:', availableGB: 218, partitions: [4, 5], growsPartition: 3 },
+  { id: '0-shrink-3', disk: 0, kind: 'shrink', title: 'Shrink C:', detail: 'C: has 4.2 GB free.', availableGB: 0, blockedReason: 'C: has only 4.2 GB free, so it can’t spare 80 GB.' }
+]
+export function fakePlan(macGB: number): DiskPlan {
+  const mac = Math.max(60, Math.min(198, Math.round(macGB)))
+  const back = 198 - mac
+  return {
+    ops: [
+      { op: 'delete', disk: 0, partition: 4, label: 'Data', sizeGB: 100 },
+      { op: 'delete', disk: 0, partition: 5, label: 'Macintosh HD', sizeGB: 118 },
+      ...(back > 0 ? [{ op: 'extend' as const, disk: 0, partition: 3, letter: 'C', byGB: back, toGB: Math.round((257.1 + back) * 10) / 10 }] : []),
+      { op: 'create', disk: 0, label: 'MACOS', sizeGB: mac, fs: 'exFAT' },
+      { op: 'create', disk: 0, label: 'INSTALL', sizeGB: 20, fs: 'exFAT' }
+    ],
+    confirmWord: 'ERASE', macGB: mac, installGB: 20, backToWindowsGB: back,
+    cAfterGB: Math.round((257.1 + back) * 10) / 10, cFreeAfterGB: Math.round((4.2 + back) * 10) / 10, bitlockerWarning: false
+  }
+}
+export const fakeStick: StickStatus = {
+  state: 'ready', letter: 'D', disk: 2, model: 'USB SanDisk 3.2Gen1', sizeBytes: 14.3 * G, freeBytes: 13.1 * G,
+  parts: { efi: 62075063, recovery: 888618627, nullmoth: 270985952 },
+  match: { backupId: '2026-10-28-working', files: 185, mismatched: [] },
+  others: [{ model: 'External USB 3.0', sizeBytes: 931.5 * G, why: 'It’s larger than any USB stick and holds your files.' }]
+}
+export const fakeBios: BiosGuide = {
+  biosKey: 'F2 or Del', bootKey: 'F11', raw: '',
+  settings: [
+    { name: 'Secure Boot', value: 'Off', required: true, why: 'The stick isn’t signed by Microsoft.' },
+    { name: 'CSM', value: 'Off', required: true, why: 'macOS starts only in pure UEFI mode.' },
+    { name: 'VT-d', value: 'Off', required: true, why: 'On 12th-gen and newer, macOS hangs at EXITBS:START with it on.' },
+    { name: 'Above 4G Decoding', value: 'On', required: true, why: 'The NVIDIA driver maps the card’s memory above 4 GB.' },
+    { name: 'Resizable BAR', value: 'On', required: true, why: 'Without it the screen stays on the startup logo once the driver is in.' },
+    { name: 'XHCI Hand-off', value: 'On', required: false, why: 'Lets macOS take over the USB ports.' },
+    { name: 'Fast Boot', value: 'Off', required: false, why: 'Fast Boot can skip USB, so the stick never shows.' },
+    { name: 'CFG Lock', value: 'Off if shown', required: false, why: 'Most ASRock BIOSes hide it. Your EFI already works around it.' }
+  ]
+}
+export const fakeBackups: Backup[] = [
+  { id: '2026-10-28-working', path: 'F:\\14. MacOS\\Hackintosh-Kit\\stick', label: 'Working EFI, Sequoia', createdAt: '2026-10-28T12:00:00Z', files: 185, bytes: 1221679642 }
+]
+export const fakeSettings: Settings = { verbose: false, pickerTimeout: 20, keepInstaller: true, removeInstall: true, theme: 'light', backupSources: ['F:\\14. MacOS\\Hackintosh-Kit\\stick'] }
+
+const later = <T>(v: T, ms = 300): Promise<T> => new Promise((r) => setTimeout(() => r(structuredClone(v)), ms))
+
+export function makeFakeApi(delay = 300): OcmApi {
+  let settings = structuredClone(fakeSettings)
+  return {
+    scan: () => later(fakeScan, delay),
+    lastScan: () => later(fakeScan, delay),
+    versions: () => later({ catalog: fakeCatalog, versions: fakeVersions }, delay),
+    disks: () => later(fakeDisks, delay),
+    space: () => later(fakeSpace, delay),
+    plan: (_id, macGB) => later(fakePlan(macGB), 0),
+    stick: () => later(fakeStick, delay),
+    bios: () => later(fakeBios, delay),
+    backups: () => later(fakeBackups, delay),
+    compareBackup: () => later({ files: 185, mismatched: [] }, delay),
+    settings: () => later(settings, delay),
+    saveSettings: async (s) => { settings = structuredClone(s) },
+    openPath: async () => {},
+    minimize: () => {},
+    close: () => {}
+  }
+}
