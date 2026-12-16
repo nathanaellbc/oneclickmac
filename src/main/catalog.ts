@@ -75,7 +75,7 @@ function readCache(file: string): Catalog | null {
 
 export async function loadCatalog(deps: CatalogDeps): Promise<Catalog> {
   try {
-    const products = (plist.parse(gunzipSync(await deps.fetch(CATALOG_URL)).toString('utf8')) as { Products: Record<string, Product> }).Products
+    const products = (plist.parse(gunzipSync(await deps.fetch(CATALOG_URL)).toString('utf8')) as unknown as { Products: Record<string, Product> }).Products
     const raw = parseCatalog(products)
     const withDist = await Promise.all(
       raw.map(async (r) => {
