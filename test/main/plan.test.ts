@@ -90,8 +90,8 @@ describe('other PCs', () => {
     expect(c.length).toBeGreaterThan(0)
     expect(c.every((x) => x.blockedReason)).toBe(true)
   })
-  test('an MBR internal disk is never offered', () => {
-    expect(findSpace([{ ...bigC, style: 'MBR' }])).toEqual([])
+  test('an MBR internal disk is never offered as usable', () => {
+    expect(findSpace([{ ...bigC, style: 'MBR' }]).every((c) => c.blockedReason)).toBe(true)
   })
   test('a large unallocated gap is offered without deleting anything', () => {
     const gap: Disk = { ...bigC, partitions: [bigC.partitions[0], { ...bigC.partitions[1], size: 700 * G, bitlocker: false }] }
@@ -100,5 +100,54 @@ describe('other PCs', () => {
     const p = makePlan(g, [gap], 120)
     expect(p.confirmWord).toBe('SHRINK')
     expect(p.ops.map((o) => o.op)).toEqual(['create', 'create'])
+  })
+})
+
+describe('review fixes: every internal disk shows up, and plans fit', () => {
+  const G2 = 1024 ** 3
+  const base: Disk = { number: 0, model: 'Samsung 990', bus: 'NVMe', style: 'GPT', size: 1000 * G2, isSystem: true, isBoot: true, partitions: [] }
+  test('an MBR internal disk is listed with why it can’t be used', () => {
+    const c = findSpace([{ ...base, style: 'MBR' }])
+    expect(c).toHaveLength(1)
+    expect(c[0]).toMatchObject({ kind: 'none', disk: 0 })
+    expect(c[0].blockedReason).toMatch(/MBR/)
+  })
+  test('a USB disk still never appears', () => {
+    expect(findSpace([{ ...base, bus: 'USB', style: 'MBR' }])).toEqual([])
+  })
+  test('a gap of 10..79 GB is listed as blocked with its size', () => {
+    const d: Disk = { ...base, size: 300 * G2, partitions: [
+      { disk: 0, number: 1, kind: 'efi', offset: 1024 ** 2, size: 0.1 * G2 },
+      { disk: 0, number: 2, kind: 'ntfs', letter: 'C', offset: 0.2 * G2, size: 250 * G2, free: 30 * G2 }
+    ] }
+    const g = findSpace([d]).find((x) => x.kind === 'gap')!
+    expect(g.blockedReason).toMatch(/Only 49 GB/)
+  })
+  test('an internal disk with nothing usable gets one blocked entry', () => {
+    const d: Disk = { ...base, number: 1, isSystem: false, partitions: [{ disk: 1, number: 1, kind: 'other', offset: 1024 ** 2, size: 999 * G2 }] }
+    const c = findSpace([d])
+    expect(c).toHaveLength(1)
+    expect(c[0]).toMatchObject({ kind: 'none', disk: 1 })
+    expect(c[0].blockedReason).toBeTruthy()
+  })
+  test('APFS split by an NTFS partition: each block on its own, sized to what really fits', () => {
+    const d: Disk = { ...base, size: 400 * G2, partitions: [
+      { disk: 0, number: 1, kind: 'apfs', offset: 1024 ** 2, size: 100 * G2 },
+      { disk: 0, number: 2, kind: 'ntfs', letter: 'C', offset: 100 * G2 + 1024 ** 2, size: 200 * G2, free: 10 * G2 },
+      { disk: 0, number: 3, kind: 'apfs', offset: 300 * G2 + 1024 ** 2, size: 99 * G2 - 2 * 1024 ** 2 }
+    ] }
+    const r = findSpace([d]).filter((x) => x.kind === 'reuse-apfs')
+    expect(r.map((x) => x.partitions)).toEqual([[1], [3]])
+    expect(r.every((x) => x.availableGB < 101)).toBe(true)
+    expect(r[1].growsPartition).toBe(2)
+    expect(r[0].growsPartition).toBeUndefined()
+  })
+  test('BitLocker that couldn’t be read is flagged as unknown in the plan', () => {
+    const d: Disk = { ...base, partitions: [
+      { disk: 0, number: 1, kind: 'efi', offset: 1024 ** 2, size: 0.1 * G2 },
+      { disk: 0, number: 2, kind: 'ntfs', letter: 'C', offset: 0.2 * G2, size: 999 * G2, free: 400 * G2, bitlocker: undefined }
+    ] }
+    const p = makePlan(findSpace([d]).find((x) => x.kind === 'shrink')!, [d], 120)
+    expect(p.bitlockerUnknown).toBe(true)
   })
 })

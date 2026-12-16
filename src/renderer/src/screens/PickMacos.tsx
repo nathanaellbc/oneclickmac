@@ -15,8 +15,10 @@ export function PickMain(): React.JSX.Element {
   const gpu = useExtraGpu()
   const list = res.value?.versions ?? []
   const catalog = res.value?.catalog
-  const shown = list.filter((v) => !(!v.allowed && v.reason && NOT_ASKED.test(v.reason)))
-  const older = list.filter((v) => !v.allowed && v.reason && NOT_ASKED.test(v.reason))
+  // Only versions older than macOS 15 (which 1401 never plans) fold into one card; a newer unasked one stays on its own.
+  const isOlder = (v: MacVersion): boolean => !v.allowed && !!v.reason && NOT_ASKED.test(v.reason) && v.darwin < 24
+  const shown = list.filter((v) => !isOlder(v))
+  const older = list.filter(isOlder)
   const blockedToast = (v: { reason?: string }): void => toast(gpu ? `Not available with the ${shortGpu(gpu)}` : v.reason ?? 'Not available on this PC')
   const why = (v: MacVersion): React.ReactNode => {
     if (!v.allowed) return v.reason

@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { describe, expect, test } from 'vitest'
-import { parseLine, parseGuide, planResult, runEngine, type EngineConfig } from '../../src/main/engine'
+import { engineConfig, parseLine, parseGuide, planResult, runEngine, type EngineConfig } from '../../src/main/engine'
 
 const fake: EngineConfig = { python: process.execPath, cwd: process.cwd(), pre: [join('test', 'fixtures', 'fake-engine.mjs')] }
 const guideTxt = readFileSync('test/fixtures/guide.txt', 'utf8')
@@ -60,5 +60,12 @@ describe('BIOS guide', () => {
   })
   test('a format change fails loudly and keeps the raw text', () => {
     expect(parseGuide('garbage')).toEqual({ biosKey: '', bootKey: '', settings: [], raw: 'garbage' })
+  })
+})
+
+describe('review fixes: engine flags', () => {
+  test('Python writes no __pycache__ next to the app and talks UTF-8', () => {
+    const c = engineConfig('R')
+    expect(c.pre).toEqual(['-E', '-s', '-B', '-X', 'utf8'])
   })
 })

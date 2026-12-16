@@ -62,9 +62,11 @@ export async function listBackups(sources: string[]): Promise<Backup[]> {
   const out: Backup[] = []
   for (const path of sources) {
     if (!existsSync(path)) continue
-    const m = await manifest(path)
+    // Sizes only: hashing happens once, when a backup is actually compared.
+    const files = walk(path)
+    const bytes = files.reduce((n, rel) => { try { return n + statSync(join(path, rel)).size } catch { return n } }, 0)
     const st = statSync(path)
-    out.push({ id: createHash('sha1').update(path.toLowerCase()).digest('hex').slice(0, 12), path, label: basename(path) || path, createdAt: st.mtime.toISOString(), files: m.size, bytes: [...m.values()].reduce((n, f) => n + f.size, 0) })
+    out.push({ id: createHash('sha1').update(path.toLowerCase()).digest('hex').slice(0, 12), path, label: basename(path) || path, createdAt: st.mtime.toISOString(), files: files.length, bytes })
   }
   return out
 }

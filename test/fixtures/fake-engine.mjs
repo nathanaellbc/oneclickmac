@@ -14,6 +14,7 @@ if (a[0] === '-m' && a[1] === 'p1401' && a[2] === 'plan') {
   // Like 1401: plan takes report, acpi, --macos N, --json and nothing else.
   if (a.length !== 8) { console.error('1401: error: unrecognized arguments'); process.exit(2) }
   const d = a[a.indexOf('--macos') + 1]
+  if (!existsSync(join('test', 'fixtures', `plan-${d}.json`))) { console.log(JSON.stringify({ ok: false, error: `MacosNotOffered: This PC is capped at macOS Tahoe 26 (Darwin ${d} asked).` })); process.exit(1) }
   console.log(readFileSync(join('test', 'fixtures', `plan-${d}.json`), 'utf8'))
   process.exit(d === '26' ? 1 : 0)
 }

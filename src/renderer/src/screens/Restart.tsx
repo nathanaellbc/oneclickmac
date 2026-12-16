@@ -12,7 +12,7 @@ const Keys = ({ k }: { k: string }): React.JSX.Element => <>{k.split(' or ').map
 
 function useSteps() {
   const [scan] = useScan()
-  const [bios] = useBios()
+  const [bios, reloadBios] = useBios()
   const [stick] = useStick()
   const board = scan.value?.rows.find((r) => r.part === 'Board')?.name ?? ''
   const logo = VENDOR[board.split(' ')[0]?.toUpperCase()] ?? 'PC'
@@ -25,7 +25,7 @@ function useSteps() {
     { h: 'Install onto Macintosh HD', where: 'macOS installer', p: <>Pick <span className="q">Macintosh HD</span>. The PC restarts three or four times. Each time, choose <span className="q">macOS Installer</span> in the OpenCore menu. 30 to 60 minutes.</>, t: 'Install onto "Macintosh HD". At each restart pick "macOS Installer" in OpenCore.' },
     { h: 'Say hello to macOS', where: 'OpenCore menu', p: <>When <span className="q">macOS Installer</span> is gone, choose <span className="q">Macintosh HD</span>. Setup Assistant opens: that’s the finish line for oneclickmac. Afterwards, open the <span className="q">NullMoth</span> folder on the stick and run <span className="q">1401.app</span> for the NVIDIA driver.</>, t: 'When "macOS Installer" is gone pick "Macintosh HD". After setup run NullMoth/1401.app from the stick.' }
   ]
-  return { steps, bios, stick }
+  return { steps, bios, reloadBios, stick }
 }
 
 export function RestartMain(): React.JSX.Element {
@@ -53,7 +53,7 @@ export function RestartMain(): React.JSX.Element {
 }
 
 export function RestartSide(): React.JSX.Element {
-  const { steps, bios, stick } = useSteps()
+  const { steps, bios, reloadBios, stick } = useSteps()
   const [tab, setTab] = useState<'todo' | 'bios'>('todo')
   const ready = stick.value?.state === 'ready'
   const req = bios.value?.settings.length ?? 0
@@ -92,12 +92,12 @@ export function RestartSide(): React.JSX.Element {
       ) : (
         <div className="tabpane">
           <div className="side-h"><h2>BIOS for this PC</h2><span>{bios.value?.biosKey ? <Keys k={bios.value.biosKey} /> : null}</span></div>
-          {bios.status === 'error' ? <div style={{ padding: '0 14px' }}><ErrorCard title="No BIOS list" error={bios.error} retry={() => {}} retryLabel="OK" /></div> : null}
+          {bios.status === 'error' ? <div style={{ padding: '0 14px' }}><ErrorCard title="No BIOS list" error={bios.error} retry={reloadBios} /></div> : null}
           {bios.value && !bios.value.settings.length ? <pre className="log">{bios.value.raw}</pre> : null}
           <ul className="bios">
             {bios.value ? bios.value.settings.map((s) => (
               <li key={s.name}><div className="top"><b>{s.name}{s.required ? <span className="req">REQUIRED</span> : null}</b><span className="set-to">{s.value}</span></div><p>{s.why}{s.now ? <><br /><span className="d">Scan saw: {s.now}.</span></> : null}</p></li>
-            )) : [0, 1, 2, 3].map((i) => <li key={i} aria-hidden="true"><Skel h={36} /></li>)}
+            )) : bios.status === 'error' ? null : [0, 1, 2, 3].map((i) => <li key={i} aria-hidden="true"><Skel h={36} /></li>)}
           </ul>
           <p className="small">Save &amp; Exit with <span className="kbd">F10</span>. Let Windows start once to check it still boots.</p>
         </div>

@@ -5,11 +5,11 @@ import type { BiosGuide, BiosSetting } from '../shared/types'
 import { appError, type AppError } from '../shared/envelope'
 import { appendLog } from './log'
 
-/** How to start 1401's bundled Python: `-E -s` keeps a PC's own Python install out, as 1401's app does. */
+/** How to start 1401's bundled Python: `-E -s` keeps a PC's own Python install out, as 1401's app does; `-B` writes no __pycache__ next to the app; `-X utf8` because `-E` ignores PYTHONUTF8. */
 export interface EngineConfig { python: string; cwd: string; pre: string[] }
 export function engineConfig(resources: string): EngineConfig {
   const engine = join(resources, 'vendor', '1401', 'engine')
-  return { python: join(engine, 'python', 'python.exe'), cwd: join(engine, 'app'), pre: ['-E', '-s'] }
+  return { python: join(engine, 'python', 'python.exe'), cwd: join(engine, 'app'), pre: ['-E', '-s', '-B', '-X', 'utf8'] }
 }
 
 export type Line = { kind: 'STEP' | 'OK' | 'STOP' | 'WHERE' | 'TEXT'; text: string } | { kind: 'PROGRESS'; pct: number; text: string }
@@ -28,8 +28,7 @@ export function runEngine(cfg: EngineConfig, args: string[], onLine?: (l: string
     appendLog('engine', `run ${argv.join(' ')}`)
     const child = spawn(cfg.python, argv, { cwd: cfg.cwd, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' } })
     let out = '', buf = ''
-    const take = (chunk: Buffer, isErr: boolean): void => {
-      const s = chunk.toString('utf8')
+    const take = (s: string, isErr: boolean): void => {
       out += s
       if (isErr) { appendLog('engine!', s.trimEnd()); return }
       buf += s
@@ -37,8 +36,10 @@ export function runEngine(cfg: EngineConfig, args: string[], onLine?: (l: string
       buf = lines.pop() ?? ''
       for (const l of lines) { appendLog('engine', l); onLine?.(l) }
     }
-    child.stdout.on('data', (c: Buffer) => take(c, false))
-    child.stderr.on('data', (c: Buffer) => take(c, true))
+    // setEncoding keeps a multi-byte character whole when it is split across two chunks.
+    child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8')
+    child.stdout.on('data', (c: string) => take(c, false))
+    child.stderr.on('data', (c: string) => take(c, true))
     const timer = setTimeout(() => child.kill(), timeoutMs)
     child.on('error', (e) => { clearTimeout(timer); reject(appError(`The 1401 engine is missing or can't start: ${e.message}`, 'engine')) })
     child.on('close', (code) => {

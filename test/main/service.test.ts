@@ -5,6 +5,8 @@ import { readFileSync } from 'fs'
 import { describe, expect, test } from 'vitest'
 import { makeService, type ServiceDeps } from '../../src/main/service'
 import { parseDisks } from '../../src/main/disks'
+import * as plist from 'plist'
+import { CATALOG_URL } from '../../src/main/catalog'
 
 const disks = parseDisks(JSON.parse(readFileSync('test/fixtures/disks.json', 'utf8')))
 function tree(files: Record<string, string>): string {
@@ -45,6 +47,22 @@ describe('opening folders from the window', () => {
   })
 })
 
+describe('review fixes', () => {
+  test('saving settings from a window that hasn’t seen a new backup folder keeps it', async () => {
+    const dir = tree(STICK)
+    const { svc } = setup({ pickFolder: async () => dir })
+    await svc.addBackupSource()
+    await svc.saveSettings({ verbose: true, pickerTimeout: 5, keepInstaller: true, removeInstall: true, theme: 'dark', backupSources: [] })
+    expect(await svc.settings()).toMatchObject({ theme: 'dark', backupSources: [dir] })
+  })
+  test('network paths are never opened', async () => {
+    const { svc, opened } = setup()
+    await expect(svc.openPath('\\\\server\\share')).rejects.toMatchObject({ reason: expect.stringMatching(/network/) })
+    await expect(svc.openPath('//server/share')).rejects.toMatchObject({ reason: expect.stringMatching(/network/) })
+    expect(opened).toEqual([])
+  })
+})
+
 describe('backup folders', () => {
   test('cancel changes nothing', async () => {
     const { svc } = setup()
@@ -71,7 +89,7 @@ describe('settings from the window are cleaned', () => {
   test('odd values fall back', async () => {
     const { svc } = setup()
     await svc.saveSettings({ verbose: true, pickerTimeout: 9999, keepInstaller: false, removeInstall: true, theme: 'neon', backupSources: ['F:\\b', 3] } as never)
-    expect(await svc.settings()).toEqual({ verbose: true, pickerTimeout: 20, keepInstaller: false, removeInstall: true, theme: 'light', backupSources: ['F:\\b'] })
+    expect(await svc.settings()).toEqual({ verbose: true, pickerTimeout: 20, keepInstaller: false, removeInstall: true, theme: 'light', backupSources: [] })
   })
 })
 
@@ -92,8 +110,8 @@ describe('disk plans', () => {
 describe('the stick against the newest backup', () => {
   test('D: is compared with the backup folder', async () => {
     const stick = tree(STICK), backup = tree(STICK)
-    const { svc } = setup({ driveRoot: () => stick })
-    await svc.saveSettings({ verbose: false, pickerTimeout: 20, keepInstaller: true, removeInstall: true, theme: 'light', backupSources: [backup] })
+    const { svc } = setup({ driveRoot: () => stick, pickFolder: async () => backup })
+    await svc.addBackupSource()
     const s = await svc.stick()
     expect(s).toMatchObject({ state: 'ready', letter: 'D', match: { files: 4, mismatched: [] } })
     const backups = await svc.backups()
@@ -113,12 +131,30 @@ describe('scanning (with a stand-in engine that behaves like 1401)', () => {
   }, 30000)
   test('with a working EFI, the cards follow it and 1401’s fresh-build Wi-Fi note is left out', async () => {
     const backup = tree({ 'EFI/OC/config.plist': readFileSync('test/fixtures/config.plist', 'utf8') })
-    const { svc } = setup({ engine })
-    await svc.saveSettings({ verbose: false, pickerTimeout: 20, keepInstaller: true, removeInstall: true, theme: 'light', backupSources: [backup] })
+    const { svc } = setup({ engine, pickFolder: async () => backup })
+    await svc.addBackupSource()
     const s = await svc.scan()
     expect(s.cards.find((c) => c.part === 'Wi-Fi & Bluetooth')!.detail).toMatch(/ForbiddenItlwm/)
     expect(s.notices.some((n) => /HeliPort/.test(n))).toBe(false)
     expect(s.notices.some((n) => /^NullMoth driver:/.test(n))).toBe(true)
+  }, 30000)
+})
+
+describe('a newer macOS in Apple’s catalog', () => {
+  const engine = { python: process.execPath, cwd: process.cwd(), pre: [join('test', 'fixtures', 'fake-engine.mjs')] }
+  test('1401 is asked about every catalog version from macOS 15 up, so macOS 28 gets 1401’s own answer', async () => {
+    const sub = JSON.parse(readFileSync('test/fixtures/catalog-subset.json', 'utf8'))
+    const seq = sub['142-73801']
+    const products = { '142-73801': seq, '999-99999': { ...seq, Distributions: { English: 'https://x/999-99999.English.dist' } } }
+    const cat = Buffer.from(plist.build({ Products: Object.fromEntries(Object.entries(products).map(([k, v]: [string, any]) => [k, { ...v, PostDate: new Date(v.PostDate) }])) } as any))
+    const seqDist = readFileSync('test/fixtures/dist/142-73801.English.dist', 'utf8')
+    const fetch = async (url: string): Promise<Buffer> => url === CATALOG_URL ? cat
+      : Buffer.from(url.includes('999-99999') ? seqDist.replaceAll('15.8.4', '28.0').replaceAll('24H326', '27A100').replaceAll('Sequoia', '28') : seqDist)
+    const { svc } = setup({ engine, fetch })
+    await svc.scan()
+    const v = (await svc.versions()).versions.find((x) => x.darwin === 27)!
+    expect(v.reason).not.toMatch(/not asked/)
+    expect(v.allowed).toBe(false)
   }, 30000)
 })
 

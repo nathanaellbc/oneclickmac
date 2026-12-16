@@ -140,3 +140,59 @@ describe('EFI backups and Settings', () => {
     expect((await api.settings()).verbose).toBe(true)
   })
 })
+
+describe('review fixes', () => {
+  test('a scan where 1401 offered no macOS shows an error card with 1401’s reason', async () => {
+    const scan = await makeFakeApi(0).lastScan()
+    setup({ lastScan: async () => ({ ...scan!, cards: [], rows: [], darwinChosen: 0, notices: ['Traceback: plan crashed'] }) })
+    expect(await within(screen.getByRole('main')).findByText('Traceback: plan crashed')).toBeInTheDocument()
+    expect(within(screen.getByRole('main')).getAllByRole('button', { name: /Scan again/ })[0]).toBeEnabled()
+  })
+  test('a failed scan gives the BIOS tab an error, not endless placeholders', async () => {
+    const { user, open } = setup({ lastScan: async () => null, scan: () => Promise.reject({ kind: 'engine', reason: 'X' }) })
+    await open(/Restart and install/)
+    await user.click(await screen.findByRole('tab', { name: 'BIOS' }))
+    expect(await screen.findByText(/Scan this PC first/)).toBeInTheDocument()
+  })
+  test('an internal disk that can’t be used is listed with its reason', async () => {
+    const { open } = setup({ space: async () => [{ id: '1-none', disk: 1, kind: 'none', title: 'WD Blue', detail: '', availableGB: 0, blockedReason: 'This disk uses MBR. macOS needs a GPT disk.' }] })
+    await open(/Make room/)
+    expect(await screen.findByText(/uses MBR/)).toBeInTheDocument()
+  })
+  test('BitLocker that couldn’t be checked says so', async () => {
+    const { open } = setup({ plan: async (_id, gb) => ({ ...fakePlan(gb), bitlockerUnknown: true }) })
+    await open(/Make room/)
+    expect(await screen.findByText(/Couldn’t check whether C: uses BitLocker/)).toBeInTheDocument()
+  })
+  test('old macOS space that gives nothing back to Windows never says it does', async () => {
+    const { open } = setup({
+      space: async () => [{ id: '0-reuse', disk: 0, kind: 'reuse-apfs', title: 'Old macOS space', detail: 'x', availableGB: 218, partitions: [4, 5] }],
+      plan: async (_id, gb) => ({ ...fakePlan(gb), ops: fakePlan(gb).ops.filter((o) => o.op !== 'extend'), backToWindowsGB: 0, cAfterGB: undefined, cFreeAfterGB: undefined })
+    })
+    await open(/Make room/)
+    await screen.findByText('Delete partition 4, "Data"')
+    const main = screen.getByRole('main')
+    expect(within(main).queryByText(/Back to C:|Added to C:/)).toBeNull()
+    expect(within(main).getAllByText('Left free').length).toBeGreaterThan(0)
+  })
+  test('a newer macOS that 1401 wasn’t asked about gets its own card, not "… and older"', async () => {
+    const base = await makeFakeApi(0).versions()
+    const v28 = { ...base.versions[0], productId: '999-1', name: 'macOS 28', version: '28.0', build: '27A1', darwin: 27, allowed: false, recommended: false, reason: '1401 was not asked about macOS 28 on this PC.' }
+    const { open } = setup({ versions: async () => ({ ...base, versions: [...base.versions, v28] }) })
+    await open(/Pick macOS/)
+    expect(await screen.findByRole('radio', { name: /macOS 28\.0/ })).toBeInTheDocument()
+    expect(screen.queryByText(/macOS 28 and older/)).toBeNull()
+  })
+  test('a ready stick can be checked again, and coming back reads it again', async () => {
+    let calls = 0
+    const fake = makeFakeApi(0)
+    const { open } = setup({ stick: async () => { calls++; return fake.stick() } })
+    await open(/USB stick/)
+    expect(await screen.findByRole('button', { name: /Check again/ })).toBeEnabled()
+    const before = calls
+    await open(/Download macOS/)
+    await open(/USB stick/)
+    await screen.findByText('185 files match your EFI backup')
+    expect(calls).toBeGreaterThan(before)
+  })
+})

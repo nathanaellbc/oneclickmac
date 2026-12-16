@@ -7,12 +7,13 @@ import { readDisks } from './disks'
 import { httpGet } from './catalog'
 import { dataDir, appendLog } from './log'
 import { makeService, type Service } from './service'
+import { isAppUrl } from './window'
 
 /** Packaged: next to the app. Dev: the repo's resources folder. */
 const resources = (): string => (app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'resources'))
 
 /** Every ipcMain.handle lives here; the work itself is in service.ts. */
-export function registerIpc(): void {
+export function registerIpc(appUrl: string): void {
   const svc: Service = makeService({
     engine: engineConfig(resources()),
     data: dataDir,
@@ -28,7 +29,8 @@ export function registerIpc(): void {
     driveRoot: (l) => `${l}:\\`
   })
   for (const m of API_METHODS) {
-    ipcMain.handle(`ocm:${m}`, (_e, ...args: unknown[]) => wrap(async () => {
+    ipcMain.handle(`ocm:${m}`, (e, ...args: unknown[]) => wrap(async () => {
+      if (!isAppUrl(e.senderFrame?.url ?? '', appUrl)) throw new Error('Refused: only oneclickmac’s own page may call this.')
       const r = await (svc[m] as (...a: unknown[]) => Promise<unknown>)(...args)
       return r
     }).then((env) => { if (!env.ok) appendLog('api', `${m} failed: ${env.error.reason}`); return env }))

@@ -20,12 +20,21 @@ export function windowOptions(preload: string): BrowserWindowConstructorOptions 
   }
 }
 
+/** True only for the app's own page (same file, any #hash) or, in development, the dev server's origin. */
+export function isAppUrl(url: string, appUrl: string): boolean {
+  try {
+    const u = new URL(url), a = new URL(appUrl)
+    if (a.protocol === 'file:') return u.protocol === 'file:' && decodeURIComponent(u.pathname).toLowerCase() === decodeURIComponent(a.pathname).toLowerCase()
+    return u.origin === a.origin
+  } catch { return false }
+}
+
 /** Scale the content down when the screen's work area is smaller than the window; never up. */
 export function fitZoom(workArea: { width: number; height: number }): number {
   return Math.min(1, workArea.width / WINDOW.width, workArea.height / WINDOW.height)
 }
 
-export function createWindow(preload: string, load: (w: BrowserWindow) => void): BrowserWindow {
+export function createWindow(preload: string, appUrl: string, load: (w: BrowserWindow) => void): BrowserWindow {
   const zoom = fitZoom(screen.getPrimaryDisplay().workAreaSize)
   const o = windowOptions(preload)
   const win = new BrowserWindow({ ...o, width: Math.floor(WINDOW.width * zoom), height: Math.floor(WINDOW.height * zoom) })
@@ -35,8 +44,13 @@ export function createWindow(preload: string, load: (w: BrowserWindow) => void):
     if (url.startsWith('https://')) void shell.openExternal(url)
     return { action: 'deny' }
   })
-  ipcMain.on('win:minimize', () => win.minimize())
-  ipcMain.on('win:close', () => win.close())
+  // A link or file dropped on the window must never load in it: the preload (and so the API) would come along.
+  const stay = (e: { preventDefault(): void }, url: string): void => { if (!isAppUrl(url, appUrl)) e.preventDefault() }
+  win.webContents.on('will-navigate', stay)
+  win.webContents.on('will-redirect', stay)
+  const own = (e: Electron.IpcMainEvent): boolean => isAppUrl(e.senderFrame?.url ?? '', appUrl)
+  ipcMain.on('win:minimize', (e) => { if (own(e)) win.minimize() })
+  ipcMain.on('win:close', (e) => { if (own(e)) win.close() })
   load(win)
   return win
 }

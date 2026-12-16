@@ -23,6 +23,7 @@ export function CheckMain(): React.JSX.Element {
         {res.status === 'error' ? null : <button className="btn sq" disabled={busy} onClick={rescan}><Icon name="scan" />{busy ? 'Scanning…' : 'Scan again'}</button>}
       </div>
       {res.status === 'error' ? <ErrorCard title="1401 stopped before the scan finished" error={res.error} retry={rescan} retryLabel="Scan again" /> : null}
+      {none && !busy ? <ErrorCard title="1401 didn’t offer any macOS for this PC" error={{ kind: 'engine', reason: scan.notices.join('\n') || '1401 gave no reason.' }} retry={rescan} retryLabel="Scan again" /> : null}
       <div className="parts">
         {scan
           ? scan.cards.map((c) => {

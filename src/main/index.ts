@@ -1,5 +1,6 @@
 import { app, BrowserWindow } from 'electron'
 import { join } from 'path'
+import { pathToFileURL } from 'url'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { createWindow } from './window'
 import { registerIpc } from './api'
@@ -9,8 +10,10 @@ if (!app.requestSingleInstanceLock()) app.quit()
 app.whenReady().then(() => {
   electronApp.setAppUserModelId('com.nathanaellbc.oneclickmac')
   app.on('browser-window-created', (_, w) => optimizer.watchWindowShortcuts(w))
-  registerIpc()
-  const win = createWindow(join(__dirname, '../preload/index.js'), (w) => {
+  const dev = is.dev && process.env['ELECTRON_RENDERER_URL'] ? process.env['ELECTRON_RENDERER_URL'] : null
+  const appUrl = dev ?? pathToFileURL(join(__dirname, '../renderer/index.html')).href
+  registerIpc(appUrl)
+  const win = createWindow(join(__dirname, '../preload/index.js'), appUrl, (w) => {
     if (is.dev && process.env['ELECTRON_RENDERER_URL']) void w.loadURL(process.env['ELECTRON_RENDERER_URL'])
     else void w.loadFile(join(__dirname, '../renderer/index.html'))
   })

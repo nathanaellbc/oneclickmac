@@ -7,6 +7,8 @@ export interface RawDisks {
   partitions: { DiskNumber: number; PartitionNumber: number; DriveLetter: string | null; GptType: string | null; MbrType: number | null; Type: string; Offset: number; Size: number }[]
   volumes: { DriveLetter: string; FileSystemLabel: string; FileSystem: string; Size: number; SizeRemaining: number }[]
   bitlocker: { MountPoint: string; ProtectionStatus: string | number; VolumeStatus: string | number }[]
+  /** Set when Get-BitLockerVolume failed: every partition's BitLocker state is then unknown, never "off". */
+  bitlockerError?: string | null
 }
 
 const GPT: Record<string, PartKind> = {
@@ -50,7 +52,7 @@ export function parseDisks(raw: RawDisks): Disk[] {
             disk: p.DiskNumber, number: p.PartitionNumber, letter, kind,
             label: v?.FileSystemLabel || undefined, offset: p.Offset, size: p.Size,
             free: v ? v.SizeRemaining : undefined,
-            bitlocker: letter ? locked.has(letter) : undefined
+            bitlocker: letter && !raw.bitlockerError ? locked.has(letter) : undefined
           }
         })
     }))

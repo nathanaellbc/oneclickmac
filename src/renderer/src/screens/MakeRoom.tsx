@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../components/context'
-import { useRes } from '../components/data'
+import { useReadAgainOnOpen, useRes } from '../components/data'
 import { ErrorCard, Skel } from '../components/bits'
 import { Icon } from '../components/Icon'
 import { tween, useSlider } from '../components/motion'
@@ -8,19 +8,23 @@ import { gbNum } from '../../../shared/format'
 import type { Disk, DiskOp, DiskPlan, SpaceCandidate } from '../../../shared/types'
 
 const MIN = 60, INST = 20
-const KIND_ICON: Record<SpaceCandidate['kind'], string> = { 'reuse-apfs': 'disk', shrink: 'minus', gap: 'plus' }
+const KIND_ICON: Record<SpaceCandidate['kind'], string> = { 'reuse-apfs': 'disk', shrink: 'minus', gap: 'plus', none: 'x' }
 
 function useRoom() {
   const { api, shared } = useApp()
   const [space, reloadSpace] = useRes('space', () => api.space())
-  const [disks] = useRes('disks', () => api.disks())
+  const [disks, reloadDisks] = useRes('disks', () => api.disks())
   const list = space.value ?? []
   const cand = list.find((c) => c.id === shared.candidateId && !c.blockedReason) ?? list.find((c) => !c.blockedReason) ?? null
   const max = cand ? cand.availableGB - INST : MIN
   const mac = Math.max(MIN, Math.min(max, shared.macGB))
   const disk = cand ? disks.value?.find((d) => d.number === cand.disk) : undefined
-  const part = cand && disk ? disk.partitions.find((p) => p.number === (cand.growsPartition ?? Number(/-shrink-(\d+)$/.exec(cand.id)?.[1]))) ?? disk.partitions.find((p) => p.kind === 'ntfs' && p.letter) : undefined
-  return { space, reloadSpace, disks, list, cand, max, mac, disk, part }
+  // The Windows partition this plan touches: the one that grows, the one that shrinks, or (empty space) the drive's own.
+  const partNo = cand?.kind === 'shrink' ? cand.partitions?.[0] : cand?.growsPartition
+  const part = cand && disk ? (partNo !== undefined ? disk.partitions.find((p) => p.number === partNo) : cand.kind === 'gap' ? disk.partitions.find((p) => p.kind === 'ntfs' && p.letter) : undefined) : undefined
+  /** Space left over goes back to Windows only when the plan really grows a Windows partition. */
+  const givesBack = cand?.kind === 'reuse-apfs' && cand.growsPartition !== undefined
+  return { space, reloadSpace, disks, reloadDisks, list, cand, max, mac, disk, part, givesBack }
 }
 
 /** The latest plan for (candidate, size); keeps showing the previous one while the next is on its way. */
@@ -34,7 +38,9 @@ function usePlan(id: string | null, mac: number): DiskPlan | null {
 
 export function RoomMain(): React.JSX.Element {
   const { go, setShared, shared } = useApp()
-  const { space, reloadSpace, disks, list, cand, max, mac, part } = useRoom()
+  const { space, reloadSpace, disks, reloadDisks, list, cand, max, mac, part, givesBack } = useRoom()
+  useReadAgainOnOpen(space, reloadSpace)
+  useReadAgainOnOpen(disks, reloadDisks)
   const plan = usePlan(cand?.id ?? null, mac)
   const [shown, setShown] = useState(mac)
   const shownRef = useRef(mac)
@@ -86,8 +92,8 @@ export function RoomMain(): React.JSX.Element {
       {cand ? (
         <>
           <div className="map sq" ref={map}>
-            <div className="seg seg-win" style={{ width: pct(win) }}><b>Windows · {part?.letter ?? 'C'}:</b><span className="num">{(cand.kind === 'shrink' ? win : cNow).toFixed(1)} GB, {(cand.kind === 'shrink' ? Math.max(0, cFree - shown - INST) : cFree).toFixed(1)} free</span></div>
-            <div className="seg seg-back" style={{ width: pct(back) }}><b>{cand.kind === 'gap' ? 'Left free' : `Back to ${part?.letter ?? 'C'}:`}</b><span className="num">+{back} GB</span></div>
+            {part ? <div className="seg seg-win" style={{ width: pct(win) }}><b>Windows · {part?.letter ?? 'C'}:</b><span className="num">{(cand.kind === 'shrink' ? win : cNow).toFixed(1)} GB, {(cand.kind === 'shrink' ? Math.max(0, cFree - shown - INST) : cFree).toFixed(1)} free</span></div> : null}
+            <div className="seg seg-back" style={{ width: pct(back) }}><b>{givesBack ? `Back to ${part?.letter}:` : 'Left free'}</b><span className="num">+{back} GB</span></div>
             <div className="seg seg-mac" style={{ width: pct(shown) }}><b>macOS</b><span className="num">{shown} GB</span></div>
             <div className="seg seg-inst" style={{ width: pct(INST) }} title="INSTALL partition, 20 GB, holds the macOS installer. Delete it after setup." />
             <div className="handle sq" role="slider" tabIndex={0} aria-label="macOS size" aria-valuemin={MIN} aria-valuemax={max} aria-valuenow={mac} aria-valuetext={`${mac} GB for macOS`}
@@ -98,8 +104,8 @@ export function RoomMain(): React.JSX.Element {
               onKeyDown={(e) => { const s = e.shiftKey ? 10 : 1; if (e.key === 'ArrowRight') set(mac - s); else if (e.key === 'ArrowLeft') set(mac + s); else if (e.key === 'Home') set(max); else if (e.key === 'End') set(MIN); else return; e.preventDefault() }} />
           </div>
           <div className="key">
-            <span><i style={{ background: 'var(--win-seg)' }} />Windows, {cNow.toFixed(1)} GB today</span>
-            <span><i style={{ background: 'var(--back-seg)' }} />{cand.kind === 'gap' ? 'Left free' : `Added to ${part?.letter ?? 'C'}:`}</span>
+            {part ? <span><i style={{ background: 'var(--win-seg)' }} />Windows, {cNow.toFixed(1)} GB today</span> : null}
+            <span><i style={{ background: 'var(--back-seg)' }} />{givesBack ? `Added to ${part?.letter}:` : 'Left free'}</span>
             <span><i style={{ background: 'var(--blue)' }} />macOS</span>
             <span><i style={{ background: 'var(--violet)' }} />INSTALL, 20 GB, delete after setup</span>
           </div>
@@ -112,6 +118,7 @@ export function RoomMain(): React.JSX.Element {
         </div>
         <button className="go sq" disabled={!cand} onClick={() => { setShared({ macGB: mac }); go('usb') }}>Use <span className="num">{mac}</span> GB for macOS<Icon name="arrow" /></button>
       </div>
+      {plan?.bitlockerUnknown && !plan.bitlockerWarning ? <div className="note warn sq"><Icon name="lock" /><span>Couldn’t check whether {part?.letter ?? 'C'}: uses BitLocker. If it does, save its recovery key before anything changes: Windows may ask for it after the partitions move.</span></div> : null}
       {plan?.bitlockerWarning ? <div className="note warn sq"><Icon name="lock" /><span>{part?.letter ?? 'C'}: is encrypted with BitLocker. Save its recovery key before anything changes: Windows may ask for it after the partitions move.</span></div> : null}
       {cand && plan ? (
         <div className="note warn sq"><Icon name="alert" /><span>

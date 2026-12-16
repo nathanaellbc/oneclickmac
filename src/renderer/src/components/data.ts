@@ -1,4 +1,5 @@
 import type { BiosGuide, MacVersion, ScanResult, StickStatus } from '../../../shared/types'
+import { useEffect } from 'react'
 import { useApp } from './context'
 import { useStoreRes, type Res } from './store'
 
@@ -29,10 +30,16 @@ export function useChosen(): MacVersion | null {
   return shared.version ?? v.value?.versions.find((x) => x.recommended) ?? null
 }
 export function useStick(): [Res<StickStatus>, () => void] { const { api } = useApp(); return useRes('stick', () => api.stick()) }
+/** Sticks get unplugged and disks change: a screen that shows them reads them again each time it opens. */
+export function useReadAgainOnOpen(res: Res<unknown>, reload: () => void): void {
+  useEffect(() => { if (res.status !== 'loading') reload() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+}
+const NO_SCAN: Res<BiosGuide> = { status: 'error', error: { kind: 'app', reason: 'Scan this PC first. The BIOS list comes from the scan.' } }
 export function useBios(): [Res<BiosGuide>, () => void] {
   const { api } = useApp()
-  const [scan] = useScan()
-  return useRes(scan.value ? `bios:${scan.value.at}` : null, () => api.bios())
+  const [scan, rescan] = useScan()
+  const r = useRes(scan.value ? `bios:${scan.value.at}` : null, () => api.bios())
+  return scan.status === 'error' && !scan.value ? [NO_SCAN, rescan] : r
 }
 /** The GPU that needs the extra driver, if any. */
 export function useExtraGpu(): string | null {

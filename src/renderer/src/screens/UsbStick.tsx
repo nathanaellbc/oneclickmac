@@ -1,5 +1,5 @@
 import { useApp, PHASE1 } from '../components/context'
-import { useStick } from '../components/data'
+import { useReadAgainOnOpen, useStick } from '../components/data'
 import { ErrorCard, Skel } from '../components/bits'
 import { Icon } from '../components/Icon'
 import { gb, sizeText } from '../../../shared/format'
@@ -15,8 +15,9 @@ function Others({ s }: { s: StickStatus }): React.JSX.Element | null {
 export function UsbMain(): React.JSX.Element {
   const { go, toast } = useApp()
   const [res, reload] = useStick()
+  useReadAgainOnOpen(res, reload)
   const s = res.value
-  const head = (h: string, lede: string): React.JSX.Element => <div className="head"><div><h1 className="h1">{h}</h1><p className="lede">{lede}</p></div>{s && s.state !== 'ready' ? <button className="btn sq" onClick={reload}><Icon name="scan" />Check again</button> : null}</div>
+  const head = (h: string, lede: string): React.JSX.Element => <div className="head"><div><h1 className="h1">{h}</h1><p className="lede">{lede}</p></div>{s ? <button className="btn sq" onClick={reload} disabled={res.status === 'loading'}><Icon name="scan" />Check again</button> : null}</div>
   if (!s) {
     return (
       <>

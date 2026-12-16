@@ -1,14 +1,14 @@
 export type PartKind = 'efi' | 'msr' | 'ntfs' | 'apfs' | 'fat32' | 'exfat' | 'recovery' | 'other'
 export interface Partition { disk: number; number: number; letter?: string; kind: PartKind; label?: string; offset: number; size: number; free?: number; bitlocker?: boolean }
 export interface Disk { number: number; model: string; bus: string; style: 'GPT' | 'MBR' | 'RAW'; size: number; isSystem: boolean; isBoot: boolean; offline?: boolean; readOnly?: boolean; partitions: Partition[] }
-export type SpaceKind = 'reuse-apfs' | 'gap' | 'shrink'
+export type SpaceKind = 'reuse-apfs' | 'gap' | 'shrink' | 'none'
 export interface SpaceCandidate { id: string; disk: number; kind: SpaceKind; title: string; detail: string; availableGB: number; blockedReason?: string; partitions?: number[]; growsPartition?: number }
 export type DiskOp =
   | { op: 'delete'; disk: number; partition: number; label: string; sizeGB: number }
   | { op: 'extend'; disk: number; partition: number; letter: string; byGB: number; toGB: number }
   | { op: 'shrink'; disk: number; partition: number; letter: string; byGB: number; toGB: number }
   | { op: 'create'; disk: number; label: 'MACOS' | 'INSTALL'; sizeGB: number; fs: 'exFAT' }
-export interface DiskPlan { ops: DiskOp[]; confirmWord: 'ERASE' | 'SHRINK'; macGB: number; installGB: 20; backToWindowsGB: number; cAfterGB?: number; cFreeAfterGB?: number; bitlockerWarning: boolean }
+export interface DiskPlan { ops: DiskOp[]; confirmWord: 'ERASE' | 'SHRINK'; macGB: number; installGB: 20; backToWindowsGB: number; cAfterGB?: number; cFreeAfterGB?: number; bitlockerWarning: boolean; /** BitLocker state couldn't be read for the partition that changes. */ bitlockerUnknown?: boolean }
 export interface MacVersion { name: string; version: string; build: string; darwin: number; productId: string; sizeBytes: number; url: string; sha1: string; integrityUrl: string; allowed: boolean; recommended: boolean; reason?: string }
 export type CatalogEntry = Omit<MacVersion, 'allowed' | 'recommended' | 'reason'>
 export interface Catalog { fetchedAt: string; fromCache: boolean; versions: CatalogEntry[] }

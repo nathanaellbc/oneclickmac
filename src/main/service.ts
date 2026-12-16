@@ -25,8 +25,10 @@ export interface ServiceDeps {
 }
 export type Service = Omit<OcmApi, 'minimize' | 'close'>
 
-/** The macOS versions 1401 is asked about after a scan: Sequoia, Tahoe, and the newest. */
+/** The macOS versions 1401 is always asked about after a scan; every newer one in Apple's catalog is asked too. */
 export const ASK_DARWIN = [24, 25, 26]
+/** 1401 plans macOS 15 (Darwin 24) and later only. */
+const MIN_ASK = 24
 const PREFERRED = 24
 /** Notes about what a fresh 1401 build would pick; a working EFI decides these instead. */
 const FRESH_BUILD_ONLY = /^(Wi-Fi|Bluetooth|Audio|USB):/
@@ -50,6 +52,12 @@ export function makeService(d: ServiceDeps): Service {
   /** The working config.plist from the first backup folder that has one. */
   const workingConfig = (): string | null => sources().map((s) => join(s, 'EFI', 'OC', 'config.plist')).find((p) => existsSync(p)) ?? null
   const freshDisks = async (): Promise<Disk[]> => (disksCache = await d.readDisks())
+  const catalog = (): ReturnType<typeof loadCatalog> => loadCatalog({ fetch: d.fetch, cacheFile: d.data('catalog.json') })
+  const toAsk = (darwins: number[]): number[] => [...new Set([...ASK_DARWIN, ...darwins.filter((n) => n >= MIN_ASK)])].sort((a, b) => a - b)
+  const askPlans = async (reportPath: string, acpiDir: string, ns: number[]): Promise<void> => {
+    const results = await Promise.all(ns.map((n) => enginePlan(d.engine, reportPath, acpiDir, n).catch(asError)))
+    ns.forEach((n, i) => { plans[n] = results[i] })
+  }
 
   const readLast = (): { scan: ScanResult; plans: Plans } | null => {
     try {
@@ -66,10 +74,11 @@ export function makeService(d: ServiceDeps): Service {
     async scan() {
       // 1401 refuses a folder that already holds a scan, so old hardware is never reused: a new folder each time.
       const out = d.data('scan', new Date().toISOString().replace(/[:.]/g, '-'))
-      const { reportPath, acpiDir } = await engineScan(d.engine, out)
-      const results = await Promise.all(ASK_DARWIN.map((n) => enginePlan(d.engine, reportPath, acpiDir, n).catch(asError)))
-      plans = Object.fromEntries(ASK_DARWIN.map((n, i) => [n, results[i]]))
-      const ok = ASK_DARWIN.filter((n) => isPlan(plans[n]))
+      const [{ reportPath, acpiDir }, cat] = await Promise.all([engineScan(d.engine, out), catalog().catch(() => null)])
+      const ask = toAsk(cat?.versions.map((v) => v.darwin) ?? [])
+      plans = {}
+      await askPlans(reportPath, acpiDir, ask)
+      const ok = ask.filter((n) => isPlan(plans[n]))
       const chosen = ok.includes(PREFERRED) ? PREFERRED : ok.length ? Math.max(...ok) : 0
       const base = chosen ? (plans[chosen] as PlanResult) : null
       const cfg = workingConfig()
@@ -87,9 +96,16 @@ export function makeService(d: ServiceDeps): Service {
     },
     async lastScan() { return readLast()?.scan ?? null },
     async versions() {
-      if (!Object.keys(plans).length) readLast()
-      const catalog = await loadCatalog({ fetch: d.fetch, cacheFile: d.data('catalog.json') })
-      return { catalog, versions: listVersions(catalog, plans) }
+      const last = Object.keys(plans).length ? null : readLast()
+      const cat = await catalog()
+      // A macOS newer than the last scan knew about: ask 1401 now, so its card carries 1401's own answer.
+      const missing = toAsk(cat.versions.map((v) => v.darwin)).filter((n) => !(n in plans))
+      const base = last ?? readLast()
+      if (missing.length && base) {
+        await askPlans(base.scan.reportPath, base.scan.acpiDir, missing)
+        writeFileSync(lastFile(), JSON.stringify({ scan: base.scan, plans }))
+      }
+      return { catalog: cat, versions: listVersions(cat, plans) }
     },
     disks: freshDisks,
     async space() { return findSpace(await freshDisks()) },
@@ -125,9 +141,11 @@ export function makeService(d: ServiceDeps): Service {
       return backups()
     },
     async settings() { return settings() },
-    async saveSettings(s) { saveSettings(settingsFile(), cleanSettings(s)) },
+    // Backup folders are added only through addBackupSource; a window's copy may be older, so it's ignored here.
+    async saveSettings(s) { saveSettings(settingsFile(), { ...cleanSettings(s), backupSources: settings().backupSources }) },
     async openPath(p) {
       let target = String(p)
+      if (/^(\\\\|\/\/)/.test(target)) throw appError('oneclickmac doesn’t open network folders.')
       if (target.toLowerCase() === LOGS_TOKEN) { target = d.data('logs'); mkdirSync(target, { recursive: true }) }
       let dir = false
       try { dir = statSync(target).isDirectory() } catch { dir = false }
