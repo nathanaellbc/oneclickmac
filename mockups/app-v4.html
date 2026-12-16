@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>oneclickmac</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  /* Helvetica if installed; Arimo (Helvetica-metric) otherwise. The shipped app bundles TeX Gyre Heros. */
+  @font-face { font-family: "OCM Sans"; src: local("Helvetica Neue"), local("HelveticaNeue"), local("Helvetica"); font-weight: 400; }
+  @font-face { font-family: "OCM Sans"; src: local("Helvetica Neue Bold"), local("HelveticaNeue-Bold"), local("Helvetica Bold"), local("Helvetica-Bold"); font-weight: 700; }
+
+  :root {
+    --font: "OCM Sans", "TeX Gyre Heros", Arimo, Arial, sans-serif;
+    --desk: #e3e5ec; --win: #ffffff; --rail: #f6f7fa; --line: #e8eaf0;
+    --ink: #121318; --ink-2: #4b4f5c; --ink-3: #5c6172;
+    --blue: #1660ff; --blue-soft: #e6eeff; --violet: #7a4dff; --orange: #ff5b2e; --lime: #c6f432;
+    --green: #0d7a3e; --green-soft: #e2f6ea; --amber: #a35f00; --amber-soft: #fff1d6; --red: #b42318; --red-soft: #fde8e6;
+    --win-seg: #2b2d36; --back-seg: #17a957;
+    --r-xl: 44px; --r-l: 30px; --r-m: 20px; --r-s: 14px;
+    --shadow: 0 1px 2px rgba(18,19,24,.06), 0 12px 32px -12px rgba(18,19,24,.18);
+    --ease: cubic-bezier(.16,1,.3,1);
+    color-scheme: light;
+  }
+  [data-theme="dark"] {
+    --desk: #08090c; --win: #14161c; --rail: #191c23; --line: #262a34;
+    --ink: #f3f4f7; --ink-2: #b9bdca; --ink-3: #8c91a1;
+    --blue-soft: #18264a; --green-soft: #12301f; --amber-soft: #3a2a0c; --amber: #ffb547; --red-soft: #3d1512; --red: #ff6b5e;
+    --win-seg: #3a3d48;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 16px 40px -14px rgba(0,0,0,.7);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  .sq { corner-shape: squircle; }
+  @supports (corner-shape: squircle) { :root { --r-xl: 64px; --r-l: 44px; --r-m: 30px; --r-s: 20px; } }
+  html { background: var(--desk); }
+  body { margin: 0; min-height: 100vh; font-family: var(--font); color: var(--ink); font-size: 14px; line-height: 1.45; letter-spacing: -0.006em;
+         -webkit-font-smoothing: antialiased; padding: 28px; display: grid; place-items: start center; }
+  ::selection { background: var(--blue); color: #fff; }
+  :focus-visible { outline: 2.5px solid var(--blue); outline-offset: 3px; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink-3) 35%, transparent); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+  code, .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .92em; }
+  svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .num { font-variant-numeric: tabular-nums; }
+  .sample { width: min(1340px, 100%); margin: 0 0 14px; color: var(--ink-3); font-size: 13px; }
+
+  .app { width: min(1340px, 100%); height: 860px; background: var(--win); border-radius: var(--r-xl); box-shadow: var(--shadow);
+         display: grid; grid-template-columns: 236px minmax(0, 1fr) 330px; overflow: hidden; }
+
+  /* rail */
+  .rail { padding: 26px 16px 18px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; position: relative; isolation: isolate; }
+  .mark { display: flex; align-items: center; gap: 11px; padding: 0 8px 26px; }
+  .mark svg { width: 38px; height: 38px; }
+  .mark b { font-size: 19px; letter-spacing: -0.04em; font-weight: 700; }
+  .step { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-s); color: var(--ink-2); font-weight: 500; text-align: left; width: 100%; position: relative; z-index: 1; }
+  .step:hover:not(.now) { background: color-mix(in srgb, var(--rail) 70%, transparent); }
+  .step .dot { width: 28px; height: 28px; border-radius: 10px; display: grid; place-items: center; background: var(--rail); color: var(--ink-3); }
+  .step .dot svg { width: 16px; height: 16px; }
+  .step.done .dot { background: var(--green-soft); color: var(--green); }
+  .step.now { color: #fff; }
+  .step.now .dot { background: rgba(255,255,255,.18); color: #fff; }
+  .step small { display: block; font-size: 12px; font-weight: 400; color: var(--ink-3); }
+  .step.now small { color: rgba(255,255,255,.8); }
+  .rail-ind { position: absolute; left: 16px; right: 16px; top: 0; height: 0; border-radius: var(--r-s); background: var(--blue); z-index: 0;
+              transition: transform .6s var(--ease), height .6s var(--ease), opacity .3s; }
+  .rail hr { border: 0; border-top: 1px solid var(--line); margin: 14px 8px; }
+  .theme { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; background: var(--rail); border-radius: var(--r-s); padding: 4px; position: relative; isolation: isolate; }
+  .theme button { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 0; border-radius: 11px; color: var(--ink-3); font-size: 13px; position: relative; z-index: 1; }
+  .theme button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
+  .theme svg { width: 16px; height: 16px; }
+  .theme .knob { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 11px; background: var(--win); box-shadow: 0 1px 3px rgba(0,0,0,.12); transition: transform .55s var(--ease); }
+  :root:not([data-theme="dark"]) .theme .knob { transform: translateX(100%); }
+
+  /* main */
+  .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .bar { display: flex; align-items: center; gap: 12px; padding: 20px 28px; border-bottom: 1px solid var(--line); flex: none; }
+  .verdict { flex: 1; display: flex; align-items: center; gap: 12px; background: var(--rail); border-radius: var(--r-m); padding: 12px 18px; color: var(--ink-2); }
+  .verdict .ok { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 5px var(--green-soft); flex: none; }
+  .verdict b { color: var(--ink); }
+  .icon-btn { width: 46px; height: 46px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: var(--r-s); color: var(--ink-2); }
+  .icon-btn:hover { background: var(--rail); color: var(--ink); }
+  .stage { position: relative; flex: 1; min-height: 0; }
+  .screen { position: absolute; inset: 0; overflow-y: auto; padding: 26px 28px 30px; display: flex; flex-direction: column; gap: 20px; }
+  .screen[hidden] { display: none; }
+  .screen.in { animation: screen-in .6s var(--ease) both; }
+  .screen.out { animation: screen-out .28s ease-in both; pointer-events: none; }
+  @keyframes screen-in { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } }
+  @keyframes screen-out { to { opacity: 0; transform: translateY(-10px); filter: blur(4px); } }
+
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+  .h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.045em; line-height: 1.04; margin: 0; text-wrap: balance; }
+  .h2 { font-size: 19px; font-weight: 700; letter-spacing: -0.03em; margin: 0; }
+  .lede { color: var(--ink-3); margin: 6px 0 0; max-width: 62ch; }
+  .panel { border: 1px solid var(--line); border-radius: var(--r-l); padding: 22px 24px; display: flex; flex-direction: column; gap: 16px; }
+
+  .btn { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 14px; padding: 12px 18px; border-radius: var(--r-s);
+         background: var(--rail); color: var(--ink); border: 1px solid var(--line); white-space: nowrap; }
+  .btn:hover { background: color-mix(in srgb, var(--rail) 60%, var(--line)); }
+  .btn svg { width: 17px; height: 17px; }
+  .go { display: inline-flex; align-items: center; gap: 10px; background: var(--blue); color: #fff; font-weight: 700; font-size: 15px; padding: 15px 22px;
+        border-radius: var(--r-m); box-shadow: 0 6px 16px -8px rgba(18,19,24,.35); white-space: nowrap; }
+  .go:hover { background: #0b52eb; transform: scale(1.015); }
+  .go svg { transition: transform .45s var(--ease); } .go:hover svg { transform: translateX(4px); }
+  .go:active, .btn:active { transform: scale(.98); }
+  .actions { display: flex; align-items: center; gap: 12px; margin-top: auto; padding-top: 4px; }
+  .actions .go { margin-left: auto; }
+  .note { display: flex; gap: 10px; align-items: flex-start; color: var(--ink-2); font-size: 13px; background: var(--rail); border-radius: var(--r-s); padding: 12px 14px; }
+  .note svg { width: 18px; height: 18px; margin-top: 1px; flex: none; color: var(--green); }
+  .note.warn svg { color: var(--amber); }
+  .pill-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 10px 4px 8px; border-radius: 999px; white-space: nowrap; }
+  .pill-tag svg { width: 13px; height: 13px; stroke-width: 2.4; }
+  .t-ok { background: var(--green-soft); color: var(--green); }
+  .t-extra { background: var(--lime); color: #111216; }
+  .t-off { background: var(--rail); color: var(--ink-3); }
+  .t-warn { background: var(--amber-soft); color: var(--amber); }
+  .t-no { background: var(--red-soft); color: var(--red); }
+
+  /* S1 parts */
+  .parts { display: grid; grid-template-columns: 1.05fr 1.35fr 1fr 1fr; gap: 14px; }
+  .part { border-radius: var(--r-l); padding: 18px 18px 16px; min-height: 150px; display: flex; flex-direction: column; gap: 6px; color: #fff;
+          transition: transform .5s var(--ease), box-shadow .5s var(--ease); }
+  .part:hover { transform: scale(1.0125); box-shadow: 0 18px 30px -16px rgba(18,19,24,.45); }
+  .part .k { display: flex; align-items: center; gap: 8px; font-size: 13px; opacity: .85; } .part .k svg { width: 17px; height: 17px; }
+  .part .v { font-size: 21px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.08; }
+  .part .s { margin-top: auto; font-size: 13px; line-height: 1.35; }
+  .part .pill-tag { align-self: flex-start; background: rgba(255,255,255,.2); color: #fff; }
+  .p-cpu { background: var(--blue); } .p-gpu { background: #111216; } .p-gpu .pill-tag { background: var(--lime); color: #111216; }
+  .p-wifi { background: var(--orange); } .p-audio { background: var(--violet); }
+  [data-theme="dark"] .p-gpu { background: #000; box-shadow: inset 0 0 0 1px #2a2d36; }
+  table.hw { width: 100%; border-collapse: collapse; }
+  .hw th { text-align: left; font-size: 12px; color: var(--ink-3); font-weight: 500; padding: 0 12px 8px 0; border-bottom: 1px solid var(--line); }
+  .hw td { padding: 11px 12px 11px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .hw tr:last-child td { border-bottom: 0; }
+  .hw td:first-child { color: var(--ink-3); width: 150px; }
+  .hw td b { display: block; } .hw td span.sub { color: var(--ink-3); font-size: 12.5px; }
+  .hw td:last-child { text-align: right; width: 130px; }
+  .hw tr { transition: background-color .3s var(--ease); } .hw tbody tr:hover { background: color-mix(in srgb, var(--rail) 70%, transparent); }
+
+  /* S2 versions */
+  .versions { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .ver { position: relative; text-align: left; border: 1.5px solid var(--line); border-radius: var(--r-l); padding: 20px 22px; display: flex; flex-direction: column; gap: 8px; min-height: 190px; overflow: hidden;
+         transition: border-color .4s var(--ease), background-color .4s var(--ease), transform .5s var(--ease); }
+  .ver:not([aria-disabled="true"]):hover { transform: scale(1.0075); }
+  .ver[aria-checked="true"] { border-color: var(--blue); background: var(--blue-soft); }
+  .ver[aria-disabled="true"] { background: var(--rail); }
+  .ver[aria-disabled="true"] .vname, .ver[aria-disabled="true"] .vnum { color: var(--ink-3); }
+  .ver .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .vnum { font-size: 15px; font-weight: 700; color: var(--blue); letter-spacing: -0.02em; }
+  .vname { font-size: 38px; font-weight: 700; letter-spacing: -0.055em; line-height: .95; }
+  .vmeta { display: flex; gap: 16px; color: var(--ink-3); font-size: 13px; }
+  .vwhy { margin-top: auto; color: var(--ink-2); font-size: 13.5px; max-width: 46ch; }
+  .radio { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #cdd1dc; display: grid; place-items: center; flex: none; transition: border-color .3s var(--ease); }
+  .radio::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--blue); transform: scale(0); transition: transform .45s var(--ease); }
+  [aria-checked="true"] > .top .radio { border-color: var(--blue); } [aria-checked="true"] > .top .radio::after { transform: scale(1); }
+
+  /* S3 disk */
+  .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .choice { text-align: left; border: 1.5px solid var(--line); border-radius: var(--r-m); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; transition: border-color .4s var(--ease), background-color .4s var(--ease); }
+  .choice b { font-size: 14px; display: flex; align-items: center; gap: 8px; } .choice b svg { width: 17px; height: 17px; }
+  .choice span { font-size: 12.5px; color: var(--ink-3); }
+  .choice[aria-checked="true"] { border-color: var(--blue); background: var(--blue-soft); }
+  .choice[aria-disabled="true"] { opacity: .62; }
+  .map { position: relative; height: 96px; border-radius: var(--r-m); overflow: hidden; display: flex; user-select: none; background: var(--rail); }
+  .seg { height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 0 16px; color: #fff; min-width: 0; white-space: nowrap; overflow: hidden; transition: width .75s var(--ease); }
+  .seg b { font-size: 15px; letter-spacing: -0.02em; } .seg span { font-size: 12px; opacity: .85; }
+  .seg-win { background: var(--win-seg); }
+  .seg-back { background: repeating-linear-gradient(-45deg, transparent 0 7px, rgba(255,255,255,.12) 7px 14px), var(--back-seg); border-left: 1px solid rgba(255,255,255,.25); }
+  .seg-mac { background: var(--blue); }
+  .seg-inst { background: var(--violet); padding: 0; }
+  .handle { position: absolute; top: 10px; bottom: 10px; width: 22px; margin-left: -11px; border-radius: 9px; background: #fff; cursor: ew-resize;
+            box-shadow: 0 2px 6px rgba(0,0,0,.25); display: grid; place-items: center; touch-action: none; transition: left .75s var(--ease), transform .3s var(--ease), box-shadow .3s var(--ease); }
+  .handle::before { content: ""; width: 4px; height: 26px; border-radius: 2px; border-left: 1.5px solid #b5b9c6; border-right: 1.5px solid #b5b9c6; }
+  .handle:hover, .handle.drag { transform: scaleY(1.06) scaleX(1.12); } .handle.drag { box-shadow: 0 6px 16px rgba(0,0,0,.35); }
+  .map.dragging .seg, .map.dragging .handle { transition: transform .3s var(--ease), box-shadow .3s var(--ease); }
+  .key { display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--ink-2); font-size: 13px; }
+  .key i { display: inline-block; width: 11px; height: 11px; border-radius: 4px; margin-right: 7px; vertical-align: -1px; }
+  .commit { display: flex; align-items: center; gap: 18px; }
+  .size { font-size: 44px; font-weight: 700; letter-spacing: -0.05em; line-height: 1; min-width: 150px; }
+  .size small { font-size: 18px; letter-spacing: -0.02em; color: var(--ink-3); margin-left: 4px; }
+  .seg-ctl { display: flex; gap: 6px; position: relative; isolation: isolate; }
+  .seg-ctl button { padding: 8px 13px; border-radius: 12px; background: var(--rail); color: var(--ink-2); font-weight: 500; font-size: 13px; position: relative; z-index: 1; transition: color .3s var(--ease); }
+  .seg-ctl button[aria-pressed="true"] { background: transparent; color: var(--win); }
+  .seg-ctl .pill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 12px; background: var(--ink); z-index: 0; transition: transform .55s var(--ease), width .55s var(--ease), opacity .3s; }
+  .commit .go { margin-left: auto; }
+
+  /* S4 stick */
+  .stick { display: grid; grid-template-columns: 210px 1fr; gap: 22px; align-items: center; }
+  .stick-art { aspect-ratio: 1 / 1.25; border-radius: var(--r-l); background: #111216; color: #fff; display: flex; flex-direction: column; justify-content: space-between; padding: 18px; position: relative; overflow: hidden; }
+  .stick-art .cap { position: absolute; top: -1px; left: 50%; width: 46%; height: 26px; transform: translateX(-50%); background: #c9ccd6; border-radius: 0 0 10px 10px; }
+  .stick-art .lbl { margin-top: 30px; font-size: 44px; font-weight: 700; letter-spacing: -0.06em; line-height: 1; }
+  .stick-art .lbl small { display: block; font-size: 12px; letter-spacing: 0; font-weight: 500; opacity: .7; margin-top: 6px; }
+  .stick-art .led { width: 9px; height: 9px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 4px rgba(198,244,50,.18); }
+  .fill { display: flex; height: 26px; border-radius: 10px; overflow: hidden; background: var(--rail); }
+  .fill div { height: 100%; transition: width 1s var(--ease); }
+  .files { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .files li { background: var(--rail); border-radius: var(--r-s); padding: 12px 14px; }
+  .files b { display: flex; align-items: center; gap: 8px; font-size: 13.5px; } .files b i { width: 10px; height: 10px; border-radius: 3px; }
+  .files span { display: block; color: var(--ink-3); font-size: 12.5px; margin-top: 3px; }
+  .other { display: flex; align-items: center; gap: 12px; color: var(--ink-3); font-size: 13px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: var(--r-s); }
+  .other svg { width: 18px; height: 18px; }
+
+  /* S5 download */
+  .dl-top { display: flex; align-items: flex-end; gap: 22px; }
+  .pct { font-size: 76px; font-weight: 700; letter-spacing: -0.06em; line-height: .85; }
+  .pct small { font-size: 28px; letter-spacing: -0.03em; }
+  .dl-facts { display: grid; grid-template-columns: repeat(3, auto); gap: 4px 26px; color: var(--ink-3); font-size: 13px; padding-bottom: 6px; }
+  .dl-facts b { display: block; color: var(--ink); font-size: 16px; letter-spacing: -0.02em; }
+  .dl-top .btn { margin-left: auto; }
+  .chunks { display: grid; grid-template-columns: repeat(48, 1fr); gap: 3px; }
+  .chunks i { aspect-ratio: 1; border-radius: 3px; background: var(--rail); transition: background-color .5s var(--ease), transform .5s var(--ease); }
+  .chunks i.got { background: color-mix(in srgb, var(--blue) 45%, var(--rail)); }
+  .chunks i.ok { background: var(--blue); }
+  .chunks i.land { transform: scale(1.35); }
+  .src { display: grid; grid-template-columns: 120px 1fr; gap: 8px 16px; font-size: 13px; }
+  .src dt { color: var(--ink-3); } .src dd { margin: 0; overflow-wrap: anywhere; }
+
+  /* S6 restart */
+  .route { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .route li { display: grid; grid-template-columns: 44px 1fr; gap: 14px; position: relative; padding-bottom: 18px; }
+  .route li:not(:last-child)::before { content: ""; position: absolute; left: 21px; top: 44px; bottom: 2px; width: 2px; background: var(--line); }
+  .route .n { width: 44px; height: 44px; border-radius: 15px; display: grid; place-items: center; font-weight: 700; font-size: 16px; background: var(--rail); }
+  .route li:first-child .n { background: var(--blue); color: #fff; }
+  .route li:last-child .n { background: var(--lime); color: #111216; }
+  .route h2 { margin: 10px 0 4px; font-size: 16px; letter-spacing: -0.02em; }
+  .route p { margin: 0; color: var(--ink-2); max-width: 66ch; }
+  .route .where { display: inline-block; font-size: 12px; color: var(--ink-3); margin-left: 6px; font-weight: 500; }
+  .kbd { display: inline-block; font-weight: 700; font-size: 12.5px; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--line); border-bottom-width: 2px; background: var(--win); }
+  .q { font-weight: 700; color: var(--ink); }
+  .cmd { display: flex; align-items: center; gap: 10px; margin-top: 8px; background: #111216; color: #e8eaf0; border-radius: var(--r-s); padding: 10px 10px 10px 16px; max-width: 470px; }
+  .cmd code { flex: 1; font-size: 14px; } .cmd code::before { content: "$ "; color: #7d8496; }
+  .cmd button { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; padding: 6px 10px; border-radius: 9px; background: rgba(255,255,255,.1); }
+  .cmd button svg { width: 15px; height: 15px; }
+
+  /* EFI backups + settings */
+  .backups { display: flex; flex-direction: column; gap: 10px; }
+  .bk { display: grid; grid-template-columns: 54px 1fr auto; gap: 16px; align-items: center; border: 1px solid var(--line); border-radius: var(--r-l); padding: 16px 18px; }
+  .bk .ico { width: 54px; height: 54px; border-radius: 18px; display: grid; place-items: center; background: var(--blue); color: #fff; }
+  .bk .ico svg { width: 26px; height: 26px; }
+  .bk h2 { margin: 0 0 3px; font-size: 16px; letter-spacing: -0.02em; display: flex; gap: 10px; align-items: center; }
+  .bk p { margin: 0; color: var(--ink-3); font-size: 13px; }
+  .bk .row { display: flex; gap: 8px; }
+  .bk.empty { border-style: dashed; } .bk.empty .ico { background: var(--rail); color: var(--ink-3); }
+  .rows { display: flex; flex-direction: column; }
+  .set { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .set:last-child { border-bottom: 0; }
+  .set b { display: block; } .set span { color: var(--ink-3); font-size: 13px; }
+  .switch { width: 46px; height: 28px; border-radius: 999px; background: #cdd1dc; position: relative; transition: background-color .35s var(--ease); flex: none; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .45s var(--ease); }
+  .switch[aria-checked="true"] { background: var(--blue); } .switch[aria-checked="true"]::after { transform: translateX(18px); }
+  .val { font-weight: 700; color: var(--ink-2); }
+  .lic { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; font-size: 13px; }
+  .lic span:nth-child(2n) { color: var(--ink-3); text-align: right; }
+
+  /* right panel */
+  .side { border-left: 1px solid var(--line); background: var(--rail); display: flex; flex-direction: column; min-height: 0; position: relative; }
+  [data-theme="dark"] .side { background: #111318; }
+  .sp { position: absolute; inset: 0; display: flex; flex-direction: column; overflow-y: auto; }
+  .sp[hidden] { display: none; }
+  .sp.in { animation: side-in .6s var(--ease) both .06s; }
+  @keyframes side-in { from { opacity: 0; transform: translateX(14px); } }
+  .tabs { display: flex; gap: 20px; padding: 26px 22px 0; border-bottom: 1px solid var(--line); position: relative; flex: none; }
+  .tabs button { padding-bottom: 14px; color: var(--ink-3); font-weight: 500; transition: color .3s var(--ease); }
+  .tabs button[aria-selected="true"] { color: var(--ink); font-weight: 700; }
+  .tab-ind { position: absolute; left: 0; bottom: -1px; height: 2.5px; border-radius: 2px; background: var(--ink); transition: transform .5s var(--ease), width .5s var(--ease); }
+  .tabpane[hidden] { display: none; } .tabpane { animation: side-in .45s var(--ease) both; }
+  .side-h { padding: 22px 22px 8px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .side-h h2 { margin: 0; font-size: 19px; letter-spacing: -0.03em; }
+  .side-h span { color: var(--ink-3); font-size: 13px; }
+  .side p.small { margin: 0 22px 12px; color: var(--ink-3); font-size: 13px; }
+  .list { list-style: none; margin: 0; padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .card { background: var(--win); border: 1px solid var(--line); border-radius: var(--r-m); padding: 13px 14px; display: flex; gap: 12px; align-items: flex-start; }
+  .card b { display: block; font-size: 14px; letter-spacing: -0.01em; }
+  .card .t > span, .card > span > span { display: block; color: var(--ink-3); font-size: 12.5px; margin-top: 2px; }
+  .card code { color: var(--ink-2); }
+  .card .ix { width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; background: var(--rail); color: var(--ink-2); font-weight: 700; font-size: 12.5px; flex: none; transition: background-color .4s var(--ease), color .4s var(--ease); }
+  .card .ix.del { background: var(--red-soft); color: var(--red); } .card .ix.add { background: var(--blue-soft); color: var(--blue); } .card .ix.grow { background: var(--green-soft); color: var(--green); }
+  .card .ix.skip { background: var(--rail); color: var(--ink-3); }
+  .card.dim { opacity: .55; }
+  .todo button { width: 100%; text-align: left; }
+  .todo .box { width: 22px; height: 22px; margin: 0; border-radius: 8px; border: 2px solid #cdd1dc; flex: none; display: grid; place-items: center; color: #fff;
+               transition: background-color .35s var(--ease), border-color .35s var(--ease); }
+  .todo .box svg { width: 13px; height: 13px; stroke-width: 3; stroke-dasharray: 22; stroke-dashoffset: 22; transition: stroke-dashoffset .45s var(--ease) .05s; }
+  .todo [aria-checked="true"] .box { background: var(--blue); border-color: var(--blue); animation: pop .5s var(--ease); }
+  .todo [aria-checked="true"] .box svg { stroke-dashoffset: 0; }
+  .todo b { display: inline; background: linear-gradient(currentColor, currentColor) no-repeat 0 58% / 0% 1.5px; transition: color .35s var(--ease), background-size .5s var(--ease); }
+  .todo [aria-checked="true"] b { color: var(--ink-3); background-size: 100% 1.5px; }
+  .todo [aria-checked="true"] { background: color-mix(in srgb, var(--win) 70%, var(--rail)); }
+  .todo .t { display: block; }
+  .bios { list-style: none; margin: 0; padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .bios li { background: var(--win); border: 1px solid var(--line); border-radius: var(--r-m); padding: 12px 14px; }
+  .bios .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .bios b { font-size: 14px; } .bios .set-to { font-weight: 700; font-size: 13px; color: var(--blue); white-space: nowrap; }
+  .bios p { margin: 4px 0 0; color: var(--ink-3); font-size: 12.5px; }
+  .bios .req { font-size: 11px; font-weight: 700; color: var(--red); margin-left: 6px; }
+  .log { margin: 0 14px 14px; background: #111216; color: #c9ccd6; border-radius: var(--r-m); padding: 14px 16px; font-size: 12px; line-height: 1.6; white-space: pre-wrap; }
+  .log .g { color: #8fe3a7; } .log .y { color: #ffd479; } .log .d { color: #7d8496; }
+  .phone { margin: auto 14px 16px; display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: var(--r-m); background: var(--ink); color: var(--win); text-align: left; flex: none; }
+  .phone b { display: block; font-size: 14px; } .phone span { font-size: 12.5px; opacity: .75; }
+  .phone .qr { width: 42px; height: 42px; border-radius: 11px; background: var(--win); color: var(--ink); display: grid; place-items: center; flex: none; }
+  .credit { padding: 0 22px 18px; color: var(--ink-3); font-size: 12px; flex: none; }
+  .credit a { color: inherit; text-underline-offset: 3px; }
+
+  /* toast */
+  .toast { position: fixed; left: 50%; bottom: 30px; transform: translate(-50%, 30px); opacity: 0; background: var(--ink); color: var(--win); padding: 12px 18px; border-radius: 16px; font-weight: 700; font-size: 13.5px;
+           transition: transform .5s var(--ease), opacity .35s var(--ease); pointer-events: none; box-shadow: 0 10px 30px -10px rgba(0,0,0,.4); }
+  .toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+  /* motion */
+  html, .app, .side, .rail, .verdict, .note, .card, .panel, .btn, .go, .icon-btn, .step .dot, .phone, .bk, .choice { transition: background-color .4s var(--ease), color .4s var(--ease), border-color .4s var(--ease), box-shadow .4s var(--ease), transform .4s var(--ease); }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+  @keyframes pop { from { transform: scale(.72); } }
+  @keyframes bump { from { opacity: 0; transform: translateY(-7px); } }
+  @keyframes breathe { 50% { box-shadow: 0 0 0 9px transparent; } }
+  .screen.in > *, .sp.in > * { animation: rise .7s var(--ease) both; animation-delay: calc(var(--i, 0) * 45ms + 40ms); }
+  .bump { display: inline-block; animation: bump .45s var(--ease); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M10 2.5v3.5M14 2.5v3.5M10 18v3.5M14 18v3.5M2.5 10H6M2.5 14H6M18 10h3.5M18 14h3.5"/></symbol>
+  <symbol id="i-gpu" viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="3"/><circle cx="9" cy="12" r="2.6"/><path d="M15 10h3M15 14h3M5.5 17.5V20"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0119 0M5.5 12.5a9.5 9.5 0 0113 0M8.5 16a5 5 0 017 0"/><circle cx="12" cy="19.2" r=".9" fill="currentColor"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9a4.5 4.5 0 010 6M18.6 6.5a8 8 0 010 11"/></symbol>
+  <symbol id="i-disk" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3.5"/><path d="M3 14.5h18"/><circle cx="17" cy="17" r=".8" fill="currentColor"/></symbol>
+  <symbol id="i-usb" viewBox="0 0 24 24"><rect x="7" y="9" width="10" height="12.5" rx="2.5"/><path d="M9 9V3.5h6V9M10.5 6h.01M13.5 6h.01"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 101.9-5M4.5 4v4h4"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2M4 12h16"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12.5" rx="3"/><path d="M9 20.5h6M12 16.5v4"/></symbol>
+  <symbol id="i-backup" viewBox="0 0 24 24"><path d="M12 3.5l7 3v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9v-5z"/><path d="M9 12l2.2 2.2L15.5 10"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5l7 3v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9v-5z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 019.5 4.5a8 8 0 1010 10z"/></symbol>
+  <symbol id="i-log" viewBox="0 0 24 24"><path d="M5 5.5h14M5 10h14M5 14.5h9M5 19h6"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.7"/><circle cx="12" cy="17" r=".7" fill="currentColor"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5.5v13M15 5.5v13"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 5.5v13l11-6.5z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7a2 2 0 012-2h4l2 2.5h7a2 2 0 012 2V17a2 2 0 01-2 2h-13a2 2 0 01-2-2z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.3" r=".7" fill="currentColor"/></symbol>
+  <symbol id="i-bios" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 9.5h4M7 13h7M16 9.5h1M16 13h1"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></symbol>
+</svg>
+
+<p class="sample">oneclickmac mockup. Hardware, disks, EFI and macOS versions are this PC's real values, read on 16 Dec 2026. Download speed and timing on the Download screen are simulated.</p>
+
+<div class="app sq" id="app">
+  <nav class="rail" aria-label="Install steps" id="rail">
+    <span class="rail-ind sq" id="rail-ind" aria-hidden="true"></span>
+    <div class="mark">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="13" fill="#1660ff" class="sq"/><circle cx="20" cy="20" r="9.5" fill="none" stroke="#fff" stroke-width="3.2"/><circle cx="20" cy="20" r="3.4" fill="#c6f432"/></svg>
+      <b>oneclickmac</b>
+    </div>
+    <button class="step sq" data-go="check"><span class="dot sq"><svg class="i"><use href="#i-scan"/></svg></span><span>Check this PC<small data-sub>Done</small></span></button>
+    <button class="step sq" data-go="macos"><span class="dot sq"><svg class="i"><use href="#i-screen"/></svg></span><span>Pick macOS<small>Sequoia 15.8.3</small></span></button>
+    <button class="step sq" data-go="room"><span class="dot sq"><svg class="i"><use href="#i-disk"/></svg></span><span>Make room<small>120 GB for macOS</small></span></button>
+    <button class="step sq" data-go="usb"><span class="dot sq"><svg class="i"><use href="#i-usb"/></svg></span><span>USB stick<small>1401 stick found</small></span></button>
+    <button class="step sq" data-go="download"><span class="dot sq"><svg class="i"><use href="#i-down"/></svg></span><span>Download macOS<small>14.6 GB from Apple</small></span></button>
+    <button class="step sq" data-go="restart"><span class="dot sq"><svg class="i"><use href="#i-restart"/></svg></span><span>Restart and install<small>One command in Recovery</small></span></button>
+    <hr>
+    <button class="step sq" data-go="efi"><span class="dot sq"><svg class="i"><use href="#i-backup"/></svg></span><span>EFI backups</span></button>
+    <button class="step sq" data-go="settings"><span class="dot sq"><svg class="i"><use href="#i-gear"/></svg></span><span>Settings</span></button>
+    <div class="theme sq" role="group" aria-label="Theme"><span class="knob sq" aria-hidden="true"></span>
+      <button class="sq" data-theme-set="dark" aria-pressed="false"><svg class="i"><use href="#i-moon"/></svg>Dark</button>
+      <button class="sq" data-theme-set="light" aria-pressed="true"><svg class="i"><use href="#i-sun"/></svg>Light</button>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="bar">
+      <div class="verdict sq"><span class="ok"></span><span>This PC can run <b>macOS Sequoia 15.8.3</b>. One part needs an extra driver after setup.</span></div>
+      <button class="icon-btn sq" aria-label="Show log" data-go-side="log"><svg class="i"><use href="#i-log"/></svg></button>
+      <button class="icon-btn sq" aria-label="Help"><svg class="i"><use href="#i-help"/></svg></button>
+    </div>
+
+    <div class="stage">
+
+      <!-- 1 CHECK -->
+      <section class="screen" data-screen="check" hidden>
+        <div class="head">
+          <div><h1 class="h1">This PC can run macOS.</h1>
+          <p class="lede">1401 read the hardware and the firmware's ACPI tables, then picked a driver for every part. Nothing on the PC was changed.</p></div>
+          <button class="btn sq" data-toast="Scanning again… (about 40 seconds)"><svg class="i"><use href="#i-scan"/></svg>Scan again</button>
+        </div>
+        <div class="parts">
+          <article class="part p-cpu sq"><span class="k"><svg class="i"><use href="#i-chip"/></svg>Processor</span><span class="v">Intel Core<br>i5-13600K</span><span class="s">Works. 6 performance and 8 efficiency cores, arranged for macOS by CpuTopologyRebuild.</span></article>
+          <article class="part p-gpu sq"><span class="k"><svg class="i"><use href="#i-gpu"/></svg>Graphics</span><span class="v">NVIDIA GeForce<br>RTX 3060 Ti</span><span class="pill-tag"><svg class="i"><use href="#i-plus"/></svg>NullMoth driver</span><span class="s">Basic display while installing. Full acceleration once the NullMoth driver is in, which is why macOS 15 or 26.</span></article>
+          <article class="part p-wifi sq"><span class="k"><svg class="i"><use href="#i-wifi"/></svg>Wi-Fi &amp; Bluetooth</span><span class="v">Intel AX211</span><span class="s">Works. Wi-Fi through ForbiddenItlwm, Bluetooth through IntelBluetoothFirmware.</span></article>
+          <article class="part p-audio sq"><span class="k"><svg class="i"><use href="#i-sound"/></svg>Audio</span><span class="v">Realtek ALC897</span><span class="s">Works through AppleALC, layout 12, with SimpleHDA.</span></article>
+        </div>
+        <div class="panel sq">
+          <h2 class="h2">Everything else</h2>
+          <table class="hw">
+            <thead><tr><th>Part</th><th>What macOS uses</th><th></th></tr></thead>
+            <tbody>
+              <tr><td>Board</td><td><b>ASRock B760M-ITX/D4 WiFi</b><span class="sub">UEFI firmware. Identifies as a Mac Pro (MacPro7,1).</span></td><td><span class="pill-tag t-ok"><svg class="i"><use href="#i-check"/></svg>Works</span></td></tr>
+              <tr><td>Processor ID</td><td><b>Shown to macOS as a Comet Lake CPU</b><span class="sub">Raptor Lake isn't in Apple's list, so the EFI reports a close relative.</span></td><td><span class="pill-tag t-ok"><svg class="i"><use href="#i-check"/></svg>Works</span></td></tr>
+              <tr><td>Built-in graphics</td><td><b>Intel UHD Graphics 770</b><span class="sub">Turned off. The RTX card drives every screen.</span></td><td><span class="pill-tag t-off"><svg class="i"><use href="#i-minus"/></svg>Turned off</span></td></tr>
+              <tr><td>HDMI audio</td><td><b>NVIDIA HD Audio</b><span class="sub">Turned off. Use the Realtek outputs for sound.</span></td><td><span class="pill-tag t-off"><svg class="i"><use href="#i-minus"/></svg>Turned off</span></td></tr>
+              <tr><td>Ethernet</td><td><b>Realtek</b><span class="sub">RealtekRTL8111. Not needed for the install: it runs offline.</span></td><td><span class="pill-tag t-ok"><svg class="i"><use href="#i-check"/></svg>Works</span></td></tr>
+              <tr><td>USB</td><td><b>Intel 700-series USB controller</b><span class="sub">Ports mapped with USBToolBox, so every port keeps working.</span></td><td><span class="pill-tag t-ok"><svg class="i"><use href="#i-check"/></svg>Works</span></td></tr>
+              <tr><td>Storage</td><td><b>ADATA SX6000PNP, 512 GB NVMe</b><span class="sub">NVMeFix for power management.</span></td><td><span class="pill-tag t-ok"><svg class="i"><use href="#i-check"/></svg>Works</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="actions"><span class="lede" style="margin:0">Report saved. Nothing was sent anywhere.</span><button class="go sq" data-go="macos">Pick macOS<svg class="i"><use href="#i-arrow"/></svg></button></div>
+      </section>
+
+      <!-- 2 MACOS -->
+      <section class="screen" data-screen="macos" hidden>
+        <div class="head"><div><h1 class="h1">Which macOS?</h1>
+          <p class="lede">The list comes from Apple's software catalog, read today. Your RTX 3060 Ti decides what's possible: the NullMoth driver exists for macOS 15 and 26 only.</p></div></div>
+        <div class="versions" role="radiogroup" aria-label="macOS version" id="versions">
+          <button class="ver sq" role="radio" aria-checked="true" data-ver="Sequoia 15.8.3" data-size="14.6">
+            <span class="top"><span class="vnum">macOS 15.8.3</span><span class="radio"></span></span>
+            <span class="vname">Sequoia</span>
+            <span class="vmeta"><span>Build 24H241</span><span class="num">14.6 GB</span></span>
+            <span class="vwhy"><span class="pill-tag t-ok" style="margin-bottom:6px"><svg class="i"><use href="#i-check"/></svg>Recommended</span><br>The NVIDIA driver has had its longest testing here, and it's what this PC ran before.</span>
+          </button>
+          <button class="ver sq" role="radio" aria-checked="false" data-ver="Tahoe 26.7.3" data-size="17.1">
+            <span class="top"><span class="vnum">macOS 26.7.3</span><span class="radio"></span></span>
+            <span class="vname">Tahoe</span>
+            <span class="vmeta"><span>Build 25G342</span><span class="num">17.1 GB</span></span>
+            <span class="vwhy">Works with the NullMoth driver. Newer and less tested on NVIDIA cards.</span>
+          </button>
+          <button class="ver sq" role="radio" aria-checked="false" aria-disabled="true" tabindex="-1">
+            <span class="top"><span class="vnum">macOS 27.2.1</span><span class="pill-tag t-no"><svg class="i"><use href="#i-x"/></svg>Not for this PC</span></span>
+            <span class="vname">Golden Gate</span>
+            <span class="vmeta"><span>Build 26B131</span><span class="num">16.6 GB</span></span>
+            <span class="vwhy">There's no NullMoth driver for macOS 27 yet, so the RTX 3060 Ti would have no acceleration.</span>
+          </button>
+          <button class="ver sq" role="radio" aria-checked="false" aria-disabled="true" tabindex="-1">
+            <span class="top"><span class="vnum">macOS 14 and older</span><span class="pill-tag t-no"><svg class="i"><use href="#i-x"/></svg>Not for this PC</span></span>
+            <span class="vname">Sonoma…</span>
+            <span class="vmeta"><span>Ventura, Monterey and earlier</span></span>
+            <span class="vwhy">The NVIDIA driver doesn't load on these, and macOS has no other driver for this card.</span>
+          </button>
+        </div>
+        <div class="actions"><button class="btn sq" data-go="check">Back</button><button class="go sq" data-go="room">Use <span id="ver-go">Sequoia 15.8.3</span><svg class="i"><use href="#i-arrow"/></svg></button></div>
+      </section>
+
+      <!-- 3 ROOM -->
+      <section class="screen" data-screen="room" hidden>
+        <div class="head"><div><h1 class="h1">Where should macOS live?</h1>
+          <p class="lede">There's an old macOS install on this drive. We'll reuse its 218 GB: some for the new macOS, the rest back to Windows.</p></div></div>
+        <div class="choices" role="radiogroup" aria-label="Space to use">
+          <button class="choice sq" role="radio" aria-checked="true"><b><svg class="i"><use href="#i-disk"/></svg>Old macOS space</b><span>ADATA SX6000PNP · 218 GB in two APFS partitions, next to C:</span></button>
+          <button class="choice sq" role="radio" aria-checked="false" aria-disabled="true" tabindex="-1"><b><svg class="i"><use href="#i-minus"/></svg>Shrink C:</b><span>C: has 4.2 GB free. Windows needs 25 GB of room, so it can't spare any.</span></button>
+          <button class="choice sq" role="radio" aria-checked="false" aria-disabled="true" tabindex="-1"><b><svg class="i"><use href="#i-usb"/></svg>External USB 3.0 (F:)</b><span>A USB hard drive. macOS won't start reliably from it.</span></button>
+        </div>
+        <div class="map sq" id="map">
+          <div class="seg seg-win" id="s-win"><b>Windows · C:</b><span class="num" id="t-win"></span></div>
+          <div class="seg seg-back" id="s-back"><b>Back to C:</b><span class="num" id="t-back"></span></div>
+          <div class="seg seg-mac" id="s-mac"><b>macOS</b><span class="num" id="t-mac"></span></div>
+          <div class="seg seg-inst" id="s-inst" title="INSTALL partition, 20 GB, holds the macOS installer. Delete it after setup."></div>
+          <div class="handle sq" id="handle" role="slider" tabindex="0" aria-label="macOS size" aria-valuemin="60" aria-valuemax="198"></div>
+        </div>
+        <div class="key">
+          <span><i style="background:var(--win-seg)"></i>Windows, 257.1 GB today</span>
+          <span><i style="background:var(--back-seg)"></i>Added to C:</span>
+          <span><i style="background:var(--blue)"></i>macOS</span>
+          <span><i style="background:var(--violet)"></i>INSTALL, 20 GB, delete after setup</span>
+        </div>
+        <div class="commit">
+          <div class="size num" id="size">120<small>GB</small></div>
+          <div class="seg-ctl" role="group" aria-label="Quick sizes" id="presets"><span class="pill" aria-hidden="true"></span>
+            <button data-gb="80" aria-pressed="false" class="sq">80</button><button data-gb="120" aria-pressed="true" class="sq">120</button><button data-gb="160" aria-pressed="false" class="sq">160</button><button data-gb="198" aria-pressed="false" class="sq">All</button>
+          </div>
+          <button class="go sq" data-go="usb">Use <span class="num" id="go-n">120</span> GB for macOS<svg class="i"><use href="#i-arrow"/></svg></button>
+        </div>
+        <div class="note warn sq"><svg class="i"><use href="#i-alert"/></svg><span>The old macOS partitions are erased, along with anything still on them. Nothing changes until you've seen the plan on the right and typed <b>ERASE</b>. C: grows to <b class="num" id="c-after"></b> with <b class="num" id="c-free"></b> free.</span></div>
+      </section>
+
+      <!-- 4 USB -->
+      <section class="screen" data-screen="usb" hidden>
+        <div class="head"><div><h1 class="h1">Your 1401 stick is ready.</h1>
+          <p class="lede">It starts macOS on this PC. OpenCore lives on it, so keep it plugged in every time you boot macOS.</p></div></div>
+        <div class="panel sq">
+          <div class="stick">
+            <div class="stick-art sq"><span class="cap"></span><span class="lbl">1401<small>SanDisk 3.2Gen1 · D:</small></span><span class="led"></span></div>
+            <div style="display:flex;flex-direction:column;gap:14px">
+              <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 class="h2">USB SanDisk 3.2Gen1, 14.3 GB</h2><span class="pill-tag t-ok"><svg class="i"><use href="#i-check"/></svg>185 files match your EFI backup</span></div>
+              <div class="fill sq" id="stick-fill"><div style="background:var(--blue)" data-w="0.40"></div><div style="background:var(--violet)" data-w="5.79"></div><div style="background:#111216" data-w="1.76"></div></div>
+              <ul class="files">
+                <li><b><i style="background:var(--blue)"></i>EFI</b><span>OpenCore, 20 kexts, 6 SSDTs · 59 MB</span></li>
+                <li><b><i style="background:var(--violet)"></i>Recovery</b><span>macOS 15 BaseSystem.dmg · 848 MB</span></li>
+                <li><b><i style="background:#111216"></i>NullMoth</b><span>NVIDIA driver 2.6.3, 1401.app · 258 MB</span></li>
+              </ul>
+              <span class="lede" style="margin:0">FAT32, labelled 1401. 13.1 GB free.</span>
+            </div>
+          </div>
+        </div>
+        <div class="other sq"><svg class="i"><use href="#i-usb"/></svg><span><b style="color:var(--ink-2)">External USB 3.0, 931.5 GB (F:)</b> isn't offered: it's larger than any USB stick and holds your files.</span></div>
+        <div class="actions"><button class="btn sq" data-toast="Type ERASE to wipe D: and write the stick again">Erase and rewrite…</button><button class="go sq" data-go="download">Use this stick<svg class="i"><use href="#i-arrow"/></svg></button></div>
+      </section>
+
+      <!-- 5 DOWNLOAD -->
+      <section class="screen" data-screen="download" hidden>
+        <div class="head"><div><h1 class="h1">Downloading macOS from Apple.</h1>
+          <p class="lede">The full installer goes onto the INSTALL partition, so macOS Recovery never needs the internet. It resumes if the connection drops or the PC restarts.</p></div></div>
+        <div class="panel sq">
+          <div class="dl-top">
+            <div class="pct num"><span id="pct">62</span><small>%</small></div>
+            <div class="dl-facts num"><span><b id="dl-got">9.1 GB</b>of 14.6 GB</span><span><b id="dl-speed">11.8 MB/s</b>speed</span><span><b id="dl-eta">7 min</b>left</span></div>
+            <button class="btn sq" id="dl-pause"><svg class="i"><use href="#i-pause"/></svg><span>Pause</span></button>
+          </div>
+          <div class="chunks" id="chunks" aria-label="Download pieces"></div>
+          <span class="lede" style="margin:0">Each piece is checked against Apple's integrity data as it lands. Dark blue = checked.</span>
+        </div>
+        <div class="panel sq">
+          <dl class="src">
+            <dt>File</dt><dd><b>InstallAssistant.pkg</b>, macOS Sequoia 15.8.3 (24H241)</dd>
+            <dt>Size</dt><dd class="num">15,667,278,673 bytes</dd>
+            <dt>From</dt><dd><code>swcdn.apple.com/content/downloads/35/30/142-54123-A_L1FDSOKH17/…</code></dd>
+            <dt>Apple's digest</dt><dd><code>SHA-1 7d502ecd6d44cc6434f6d47ff235070554c1c612</code></dd>
+            <dt>Saving to</dt><dd>INSTALL partition (exFAT, 20 GB)</dd>
+          </dl>
+        </div>
+        <div class="actions"><button class="btn sq" data-toast="Pick a folder that already has InstallAssistant.pkg"><svg class="i"><use href="#i-folder"/></svg>I already have it</button><button class="go sq" data-go="restart">Continue<svg class="i"><use href="#i-arrow"/></svg></button></div>
+      </section>
+
+      <!-- 6 RESTART -->
+      <section class="screen" data-screen="restart" hidden>
+        <div class="head"><div><h1 class="h1">Last part happens outside Windows.</h1>
+          <p class="lede">Five moves, about an hour. Put the steps on your phone first: Windows won't be there to read them.</p></div></div>
+        <ol class="route">
+          <li><span class="n sq">1</span><div><h2>Restart and open the boot menu <span class="where">ASRock logo</span></h2>
+            <p>Press <span class="kbd">F11</span> as the PC starts. Pick <span class="q">UEFI: USB SanDisk 3.2Gen1</span>. Missed it? Restart and try again.</p></div></li>
+          <li><span class="n sq">2</span><div><h2>Start macOS Recovery <span class="where">OpenCore menu</span></h2>
+            <p>Choose <span class="q">macOS Base System (dmg)</span>. Recovery takes 2 to 4 minutes to appear. Skip the language prompt with English.</p></div></li>
+          <li><span class="n sq">3</span><div><h2>Run one command <span class="where">Recovery › Utilities › Terminal</span></h2>
+            <p>It checks Apple's signature on the installer, asks you to type <span class="q">YES</span> before it erases MACOS, then opens the installer.</p>
+            <div class="cmd sq"><code>sh /Volumes/1401/mac-install.sh</code><button data-copy="sh /Volumes/1401/mac-install.sh"><svg class="i"><use href="#i-copy"/></svg>Copy</button></div></div></li>
+          <li><span class="n sq">4</span><div><h2>Install onto Macintosh HD <span class="where">macOS installer</span></h2>
+            <p>Pick <span class="q">Macintosh HD</span>. The PC restarts three or four times. Each time, choose <span class="q">macOS Installer</span> in the OpenCore menu. 30 to 60 minutes.</p></div></li>
+          <li><span class="n sq">5</span><div><h2>Say hello to macOS <span class="where">OpenCore menu</span></h2>
+            <p>When <span class="q">macOS Installer</span> is gone, choose <span class="q">Macintosh HD</span>. Setup Assistant opens: that's the finish line for oneclickmac. Afterwards, open the <span class="q">NullMoth</span> folder on the stick and run <span class="q">1401.app</span> for the NVIDIA driver.</p></div></li>
+        </ol>
+        <div class="actions"><button class="btn sq" data-toast="Windows will restart straight into BIOS setup"><svg class="i"><use href="#i-bios"/></svg>Restart into BIOS setup</button><button class="go sq" data-toast="Restarting in 10 seconds… keep F11 ready">Restart now<svg class="i"><use href="#i-restart"/></svg></button></div>
+      </section>
+
+      <!-- EFI -->
+      <section class="screen" data-screen="efi" hidden>
+        <div class="head"><div><h1 class="h1">EFI backups</h1>
+          <p class="lede">A working EFI is the part that took days to get right. Keep a copy, and a reinstall needs no troubleshooting.</p></div>
+          <button class="btn sq" data-toast="Backing up D:\EFI…"><svg class="i"><use href="#i-plus"/></svg>Back up the stick now</button></div>
+        <div class="backups">
+          <article class="bk sq"><span class="ico sq"><svg class="i"><use href="#i-backup"/></svg></span>
+            <div><h2>Working EFI, Sequoia <span class="pill-tag t-ok"><svg class="i"><use href="#i-check"/></svg>Matches the stick</span></h2>
+              <p>Built 28 Oct 2026 by 1401 2.6.3 · saved 16 Dec 2026 · 185 files, 1.14 GB with recovery and NullMoth</p>
+              <p>Includes the fixes found by troubleshooting: SimpleHDA audio, Bluetooth, ForbiddenItlwm Wi-Fi, NVIDIA boot arguments.</p></div>
+            <div class="row"><button class="btn sq" data-toast="Opening F:\14. MacOS\Hackintosh-Kit\stick"><svg class="i"><use href="#i-folder"/></svg>Show</button><button class="btn sq" data-toast="Type ERASE to restore this backup onto a stick"><svg class="i"><use href="#i-restart"/></svg>Restore to a stick</button></div>
+          </article>
+          <article class="bk empty sq"><span class="ico sq"><svg class="i"><use href="#i-plus"/></svg></span>
+            <div><h2>Next backup</h2><p>Made automatically each time oneclickmac writes or changes the stick.</p></div><div></div></article>
+        </div>
+        <div class="note sq"><svg class="i"><use href="#i-shield"/></svg><span>Backups are compared file by file with SHA-256, so "matches" means identical, not just the same size.</span></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="screen" data-screen="settings" hidden>
+        <div class="head"><div><h1 class="h1">Settings</h1></div></div>
+        <div class="panel sq"><div class="rows">
+          <div class="set"><span><b>Show startup text (verbose boot)</b><span>Adds <code>-v</code> to the boot arguments. Useful when macOS stops on a black screen.</span></span><button class="switch" role="switch" aria-checked="false" aria-label="Verbose boot"></button></div>
+          <div class="set"><span><b>OpenCore menu wait</b><span>How long the boot menu waits before starting the default entry.</span></span><span class="val">20 seconds</span></div>
+          <div class="set"><span><b>Keep a copy of the installer</b><span>Saves InstallAssistant.pkg to <code>F:\oneclickmac\cache</code> so a reinstall skips the 14.6 GB download.</span></span><button class="switch" role="switch" aria-checked="true" aria-label="Keep installer copy"></button></div>
+          <div class="set"><span><b>Remove INSTALL after setup</b><span>Offers to give its 20 GB back to macOS the next time you open oneclickmac in Windows.</span></span><button class="switch" role="switch" aria-checked="true" aria-label="Remove install partition"></button></div>
+          <div class="set"><span><b>Logs</b><span><code>%LOCALAPPDATA%\oneclickmac\logs</code></span></span><button class="btn sq" data-toast="Opening logs folder"><svg class="i"><use href="#i-folder"/></svg>Open</button></div>
+        </div></div>
+        <div class="panel sq"><h2 class="h2">Credits and licences</h2>
+          <div class="lic">
+            <span>oneclickmac continues 1401 by NullMoth</span><span>PolyForm Noncommercial 1.0.0</span>
+            <span>OpCore-Simplify, Hardware-Sniffer</span><span>BSD 3-Clause</span>
+            <span>OpenCore, Lilu, WhateverGreen, AppleALC, VirtualSMC</span><span>BSD 3-Clause</span>
+            <span>NullMoth NVIDIA driver 2.6.3</span><span>Its own terms, see the package</span>
+            <span>macOS</span><span>Downloaded from Apple, never redistributed</span>
+          </div>
+          <span class="lede" style="margin:0">Free and noncommercial, like 1401.</span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <aside class="side" id="side">
+    <!-- check -->
+    <div class="sp" data-side="check" hidden>
+      <div class="side-h"><h2>What the scan read</h2><span>16 Dec, 19:02</span></div>
+      <ul class="list">
+        <li class="card sq"><span class="ix sq"><svg class="i" style="width:15px"><use href="#i-chip"/></svg></span><span class="t"><b>Hardware report</b><span>Report.json from Hardware-Sniffer</span></span></li>
+        <li class="card sq"><span class="ix sq"><svg class="i" style="width:15px"><use href="#i-bios"/></svg></span><span class="t"><b>ACPI tables</b><span>DSDT (547 KB), APIC and the rest, read from the firmware</span></span></li>
+        <li class="card sq"><span class="ix sq"><svg class="i" style="width:15px"><use href="#i-lock"/></svg></span><span class="t"><b>BIOS settings</b><span>Checked again on the last step, before you restart</span></span></li>
+      </ul>
+      <div class="side-h"><h2>Notes from 1401</h2></div>
+      <pre class="log"><span class="g">✓</span> NullMoth driver: NVIDIA GeForce RTX 3060 Ti selected for macOS 15 Sequoia.
+<span class="y">!</span> 12th-gen and newer Intel: VT-d must be off in the BIOS, or macOS freezes at EXITBS:START.
+<span class="y">!</span> Above 4G Decoding and Resizable BAR must be on for the NVIDIA driver.
+<span class="d">· Intel UHD Graphics 770 disabled (8086-A780)
+· NVIDIA HD Audio disabled (10DE-009E)</span></pre>
+      <p class="credit">Built on <a href="https://github.com/nullmoth/1401">1401</a> by NullMoth.</p>
+    </div>
+
+    <!-- macos -->
+    <div class="sp" data-side="macos" hidden>
+      <div class="side-h"><h2>Your pick sets</h2></div>
+      <ul class="list">
+        <li class="card sq"><span class="ix sq">1</span><span class="t"><b>The EFI</b><span>Built for <span id="side-darwin">Darwin 24 (macOS 15)</span></span></span></li>
+        <li class="card sq"><span class="ix sq">2</span><span class="t"><b>The NVIDIA driver package</b><span>NullMoth 2.6.3 for <span id="side-mac">macOS 15</span></span></span></li>
+        <li class="card sq"><span class="ix sq">3</span><span class="t"><b>The installer download</b><span id="side-dl">14.6 GB from Apple</span></span></li>
+        <li class="card sq"><span class="ix sq">4</span><span class="t"><b>The recovery image on the stick</b><span>Rewritten if it doesn't match</span></span></li>
+      </ul>
+      <p class="small">Changing your mind later means a new EFI and a new download, so pick the one you'll keep.</p>
+    </div>
+
+    <!-- room -->
+    <div class="sp" data-side="room" hidden>
+      <div class="side-h"><h2>The exact plan</h2><span>ADATA SX6000PNP</span></div>
+      <p class="small">What happens when you type ERASE, in this order.</p>
+      <ul class="list" id="plan">
+        <li class="card sq"><span class="ix del sq"><svg class="i" style="width:14px"><use href="#i-x"/></svg></span><span class="t"><b>Delete partition 4, "Data"</b><span>APFS, 100 GB, old macOS</span></span></li>
+        <li class="card sq"><span class="ix del sq"><svg class="i" style="width:14px"><use href="#i-x"/></svg></span><span class="t"><b>Delete partition 5, "Macintosh HD"</b><span>APFS, 118 GB, old macOS</span></span></li>
+        <li class="card sq" id="plan-grow"><span class="ix grow sq"><svg class="i" style="width:14px"><use href="#i-plus"/></svg></span><span class="t"><b>Grow C: by <span class="num" id="p-back">78</span> GB</b><span>to <span class="num" id="p-c">335.1</span> GB. Files stay where they are.</span></span></li>
+        <li class="card sq"><span class="ix add sq"><svg class="i" style="width:14px"><use href="#i-plus"/></svg></span><span class="t"><b>Create MACOS, <span class="num" id="p-mac">120</span> GB</b><span>exFAT for now. Recovery turns it into APFS "Macintosh HD".</span></span></li>
+        <li class="card sq"><span class="ix add sq"><svg class="i" style="width:14px"><use href="#i-plus"/></svg></span><span class="t"><b>Create INSTALL, 20 GB</b><span>exFAT. Holds the macOS installer.</span></span></li>
+      </ul>
+      <div class="note sq" style="margin:0 14px 16px"><svg class="i"><use href="#i-shield"/></svg><span>Untouched: the EFI partition (partition 1), C:'s files, D: and F:.</span></div>
+    </div>
+
+    <!-- usb -->
+    <div class="sp" data-side="usb" hidden>
+      <div class="side-h"><h2>On the stick</h2><span>D:\</span></div>
+      <pre class="log">EFI\BOOT\BOOTx64.efi
+EFI\OC\OpenCore.efi
+EFI\OC\config.plist   <span class="d">MacPro7,1</span>
+EFI\OC\ACPI\          <span class="d">6 SSDTs</span>
+EFI\OC\Drivers\       <span class="d">HfsPlus, OpenCanopy,
+                      OpenRuntime, ResetNvramEntry</span>
+EFI\OC\Kexts\         <span class="d">20 on, 2 off</span>
+com.apple.recovery.boot\BaseSystem.dmg
+NullMoth\1401.app
+NullMoth\nullmoth-nvidia-2.6.3.tar.gz
+mac-install.sh        <span class="g">the Recovery command</span></pre>
+      <div class="side-h"><h2>Kexts</h2><span>20 on</span></div>
+      <p class="small">Lilu, VirtualSMC, SMCProcessor, SMCSuperIO, WhateverGreen, AppleALC, SimpleHDA, AMFIPass, RestrictEvents, CpuTopologyRebuild, NVMeFix, USBToolBox, UTBMap, XHCI-unsupported, RealtekRTL8111, ForbiddenItlwm, IntelBluetoothFirmware, BlueToolFixup, BTLEAdvFixup. Off: AirportItlwm, IntelBTPatcher.</p>
+    </div>
+
+    <!-- download -->
+    <div class="sp" data-side="download" hidden>
+      <div class="side-h"><h2>Checks</h2><span id="chk-count">1 of 3</span></div>
+      <ul class="list">
+        <li class="card sq"><span class="ix grow sq"><svg class="i" style="width:14px"><use href="#i-check"/></svg></span><span class="t"><b>Each piece, while downloading</b><span>Against Apple's integrity data for this file</span></span></li>
+        <li class="card sq" id="chk-2"><span class="ix skip sq">2</span><span class="t"><b>Whole file, when it's done</b><span>Size and SHA-1 against Apple's catalog</span></span></li>
+        <li class="card sq"><span class="ix skip sq">3</span><span class="t"><b>Apple's signature, in Recovery</b><span><code>pkgutil --check-signature</code> must show Apple Root CA</span></span></li>
+      </ul>
+      <p class="small">Why offline: macOS Recovery can't reach the internet on this PC without a cable, so it gets the full installer from disk instead.</p>
+    </div>
+
+    <!-- restart -->
+    <div class="sp" data-side="restart" hidden>
+      <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="todo">Checklist</button><button role="tab" aria-selected="false" data-tab="bios">BIOS</button><span class="tab-ind" aria-hidden="true"></span></div>
+      <div class="tabpane" data-pane="todo">
+        <div class="side-h"><h2>Before you restart</h2><span class="num" id="count">2 of 5</span></div>
+        <ul class="list todo" id="todo">
+          <li><button role="checkbox" aria-checked="true" class="card sq"><span class="box sq"><svg class="i"><use href="#i-check"/></svg></span><span class="t"><b>Stick plugged in</b><span>1401 on D:, checked</span></span></button></li>
+          <li><button role="checkbox" aria-checked="true" class="card sq"><span class="box sq"><svg class="i"><use href="#i-check"/></svg></span><span class="t"><b>Installer downloaded</b><span>On INSTALL, Apple's digest matched</span></span></button></li>
+          <li><button role="checkbox" aria-checked="false" class="card sq"><span class="box sq"><svg class="i"><use href="#i-check"/></svg></span><span class="t"><b>BIOS settings done</b><span>Eight settings, see the BIOS tab</span></span></button></li>
+          <li><button role="checkbox" aria-checked="false" class="card sq"><span class="box sq"><svg class="i"><use href="#i-check"/></svg></span><span class="t"><b>Steps on your phone</b><span>Scan the code below</span></span></button></li>
+          <li><button role="checkbox" aria-checked="false" class="card sq"><span class="box sq"><svg class="i"><use href="#i-check"/></svg></span><span class="t"><b>Apps closed, work saved</b><span>Windows will be off for about an hour</span></span></button></li>
+        </ul>
+      </div>
+      <div class="tabpane" data-pane="bios" hidden>
+        <div class="side-h"><h2>BIOS for this PC</h2><span><span class="kbd">F2</span> or <span class="kbd">Del</span></span></div>
+        <ul class="bios">
+          <li><div class="top"><b>Secure Boot<span class="req">REQUIRED</span></b><span class="set-to">Off</span></div><p>The stick isn't signed by Microsoft.</p></li>
+          <li><div class="top"><b>CSM<span class="req">REQUIRED</span></b><span class="set-to">Off</span></div><p>macOS starts only in pure UEFI mode.</p></li>
+          <li><div class="top"><b>VT-d<span class="req">REQUIRED</span></b><span class="set-to">Off</span></div><p>On 12th-gen and newer Intel, macOS freezes at EXITBS:START with it on.</p></li>
+          <li><div class="top"><b>Above 4G Decoding<span class="req">REQUIRED</span></b><span class="set-to">On</span></div><p>The NVIDIA driver maps the card's memory above 4 GB.</p></li>
+          <li><div class="top"><b>Resizable BAR<span class="req">REQUIRED</span></b><span class="set-to">On</span></div><p>Without it the screen stays on startup text once the driver is in.</p></li>
+          <li><div class="top"><b>XHCI Hand-off</b><span class="set-to">On</span></div><p>Lets macOS take over the USB ports.</p></li>
+          <li><div class="top"><b>Fast Boot</b><span class="set-to">Off</span></div><p>Can skip USB setup, so the stick is never seen.</p></li>
+          <li><div class="top"><b>CFG Lock</b><span class="set-to">Off if shown</span></div><p>Most BIOSes hide it. Your EFI already works around it.</p></li>
+        </ul>
+        <p class="small">Save &amp; Exit with <span class="kbd">F10</span>. Let Windows start once to check it still boots.</p>
+      </div>
+      <button class="phone sq" data-toast="Scan the QR code with your phone camera"><span class="qr sq"><svg class="i"><use href="#i-qr"/></svg></span><span><b>Put these steps on your phone</b><span>Windows is off while macOS installs</span></span></button>
+    </div>
+
+    <!-- efi -->
+    <div class="sp" data-side="efi" hidden>
+      <div class="side-h"><h2>A backup holds</h2></div>
+      <ul class="list">
+        <li class="card sq"><span class="ix sq">1</span><span class="t"><b>EFI folder</b><span>OpenCore, config.plist, kexts, SSDTs</span></span></li>
+        <li class="card sq"><span class="ix sq">2</span><span class="t"><b>Recovery image</b><span>The macOS 15 BaseSystem.dmg</span></span></li>
+        <li class="card sq"><span class="ix sq">3</span><span class="t"><b>NullMoth folder</b><span>Driver package and the 1401 Mac app</span></span></li>
+        <li class="card sq"><span class="ix sq">4</span><span class="t"><b>A SHA-256 list</b><span>Used to prove a copy is identical</span></span></li>
+      </ul>
+      <p class="small">The BIOS file you kept (B760M-ITX_D4_WiFi_12.02.ROM) lives beside the backup and is never written by oneclickmac.</p>
+    </div>
+
+    <!-- settings -->
+    <div class="sp" data-side="settings" hidden>
+      <div class="side-h"><h2>About</h2></div>
+      <ul class="list">
+        <li class="card sq"><span class="ix sq"><svg class="i" style="width:15px"><use href="#i-screen"/></svg></span><span class="t"><b>oneclickmac 0.1</b><span>Mockup build</span></span></li>
+        <li class="card sq"><span class="ix sq"><svg class="i" style="width:15px"><use href="#i-chip"/></svg></span><span class="t"><b>1401 engine 2.6.3</b><span>Hardware scan and EFI builder</span></span></li>
+      </ul>
+      <p class="credit">Built on <a href="https://github.com/nullmoth/1401">1401</a> by NullMoth.</p>
+    </div>
+
+    <!-- log (from top bar) -->
+    <div class="sp" data-side="log" hidden>
+      <div class="side-h"><h2>Log</h2><span>today</span></div>
+      <pre class="log"><span class="d">19:01:12</span> scan: Hardware-Sniffer report written
+<span class="d">19:01:40</span> scan: ACPI tables dumped
+<span class="d">19:02:03</span> 1401: NullMoth driver selected for macOS 15
+<span class="d">19:02:04</span> catalog: Sequoia 15.8.3 24H241, Tahoe 26.7.3 25G342
+<span class="d">19:03:18</span> disk: disk 0 partitions 4 and 5 are APFS (218 GB)
+<span class="d">19:03:19</span> usb: D: "1401" matches backup <span class="g">(185/185)</span>
+<span class="d">19:05:51</span> download: resumed at 9.1 GB</pre>
+    </div>
+  </aside>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ease = t => t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+  const ORDER = ['check', 'macos', 'room', 'usb', 'download', 'restart'];
+
+  /* toast */
+  let tt; function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2400); }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-toast]'); if (b) toast(b.dataset.toast); });
+
+  /* navigation */
+  let current = null;
+  function stagger(root) { [...root.children].forEach((el, i) => el.style.setProperty('--i', i)); }
+  function show(name, sideName = name) {
+    if (name !== current) {
+      const old = current && document.querySelector(`.screen[data-screen="${current}"]`);
+      const next = document.querySelector(`.screen[data-screen="${name}"]`);
+      if (old) { old.classList.remove('in'); old.classList.add('out'); setTimeout(() => { old.hidden = true; old.classList.remove('out'); }, reduce ? 0 : 260); }
+      setTimeout(() => { next.hidden = false; next.scrollTop = 0; stagger(next); next.classList.remove('in'); void next.offsetWidth; next.classList.add('in'); onEnter(name); }, old && !reduce ? 200 : 0);
+      current = name;
+      const idx = ORDER.indexOf(name);
+      $$('.step').forEach(s => {
+        const i = ORDER.indexOf(s.dataset.go);
+        s.classList.toggle('now', s.dataset.go === name);
+        s.classList.toggle('done', i > -1 && idx > -1 && i < idx);
+        s.toggleAttribute('aria-current', s.dataset.go === name);
+      });
+      moveRail();
+    }
+    showSide(sideName);
+  }
+  function showSide(name) {
+    $$('.sp').forEach(p => { const on = p.dataset.side === name; if (on && p.hidden) { p.hidden = false; stagger(p); p.classList.remove('in'); void p.offsetWidth; p.classList.add('in'); } else if (!on) p.hidden = true; });
+    requestAnimationFrame(moveTabs);
+  }
+  function moveRail() {
+    const s = document.querySelector('.step.now'), ind = $('rail-ind');
+    if (!s) { ind.style.opacity = 0; return; }
+    ind.style.opacity = 1; ind.style.height = s.offsetHeight + 'px'; ind.style.transform = `translateY(${s.offsetTop}px)`;
+  }
+  document.addEventListener('click', e => {
+    const g = e.target.closest('[data-go]'); if (g) show(g.dataset.go);
+    const sg = e.target.closest('[data-go-side]'); if (sg) showSide(document.querySelector(`.sp[data-side="${sg.dataset.goSide}"]`).hidden ? sg.dataset.goSide : current);
+  });
+
+  /* tabs (restart side panel) */
+  function moveTabs() { $$('.tabs').forEach(t => { const b = t.querySelector('[aria-selected="true"]'), ind = t.querySelector('.tab-ind'); if (b && ind && b.offsetWidth) { ind.style.width = b.offsetWidth + 'px'; ind.style.transform = `translateX(${b.offsetLeft}px)`; } }); }
+  $$('.tabs [role="tab"]').forEach(t => t.addEventListener('click', () => {
+    const bar = t.parentElement; $$('[role="tab"]', bar).forEach(x => x.setAttribute('aria-selected', x === t));
+    const sp = t.closest('.sp'); $$('.tabpane', sp).forEach(p => p.hidden = p.dataset.pane !== t.dataset.tab);
+    moveTabs();
+  }));
+
+  /* number tween */
+  function tweenNum(from, to, ms, paint) { if (reduce) return paint(to); const t0 = performance.now(); const tick = n => { const t = Math.min(1, (n - t0) / ms); paint(from + (to - from) * ease(t)); if (t < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+
+  /* 2 versions */
+  $$('#versions .ver').forEach(v => v.addEventListener('click', () => {
+    if (v.getAttribute('aria-disabled') === 'true') { toast('Not available with the RTX 3060 Ti'); return; }
+    $$('#versions .ver').forEach(x => x.setAttribute('aria-checked', x === v));
+    const name = v.dataset.ver, size = v.dataset.size, tahoe = name.startsWith('Tahoe');
+    $('ver-go').textContent = name;
+    document.querySelector('[data-go="macos"] small').textContent = name;
+    document.querySelector('[data-go="download"] small').textContent = size + ' GB from Apple';
+    document.querySelector('.verdict b').textContent = 'macOS ' + name;
+    $('side-darwin').textContent = tahoe ? 'Darwin 25 (macOS 26)' : 'Darwin 24 (macOS 15)';
+    $('side-mac').textContent = tahoe ? 'macOS 26' : 'macOS 15';
+    $('side-dl').textContent = size + ' GB from Apple';
+  }));
+
+  /* 3 disk: C: 257.1 GB today, old macOS pool 218 GB next to it; INSTALL takes 20 */
+  const C0 = 257.1, CFREE = 4.2, POOL = 218, INST = 20, MIN = 60, MAX = POOL - INST, TOTAL = C0 + POOL;
+  let mac = 120, shownMac = 120, dragging = false, raf = 0;
+  const pct = gb => (gb / TOTAL * 100) + '%';
+  function diskLayout(widthsOnly) {
+    const back = MAX - mac;
+    $('s-win').style.width = pct(C0); $('s-back').style.width = pct(back); $('s-mac').style.width = pct(mac); $('s-inst').style.width = pct(INST);
+    $('handle').style.left = pct(C0 + back);
+    $('handle').setAttribute('aria-valuenow', mac); $('handle').setAttribute('aria-valuetext', mac + ' GB for macOS');
+    if (widthsOnly) return;
+    $$('#presets button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.gb === mac));
+    movePill($('presets'));
+    $('plan-grow').classList.toggle('dim', back === 0);
+  }
+  function diskPaint(v) {
+    v = Math.round(v); const back = MAX - v;
+    $('t-win').textContent = C0 + ' GB, ' + CFREE + ' free';
+    $('t-back').textContent = '+' + back + ' GB';
+    $('t-mac').textContent = v + ' GB';
+    $('size').firstChild.nodeValue = v; $('go-n').textContent = v;
+    $('c-after').textContent = (C0 + back).toFixed(1) + ' GB'; $('c-free').textContent = (CFREE + back).toFixed(1) + ' GB';
+    $('p-back').textContent = back; $('p-c').textContent = (C0 + back).toFixed(1); $('p-mac').textContent = v;
+    document.querySelector('[data-go="room"] small').textContent = v + ' GB for macOS';
+  }
+  function diskSet(v) {
+    mac = Math.max(MIN, Math.min(MAX, Math.round(v))); diskLayout();
+    cancelAnimationFrame(raf);
+    if (dragging || reduce) { shownMac = mac; diskPaint(mac); return; }
+    const from = shownMac, to = mac, t0 = performance.now();
+    const tick = n => { const t = Math.min(1, (n - t0) / 750); shownMac = from + (to - from) * ease(t); diskPaint(shownMac); if (t < 1) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+  }
+  function movePill(group) { const b = group.querySelector('[aria-pressed="true"]'), p = group.querySelector('.pill'); if (!b) { p.style.opacity = 0; return; } p.style.opacity = 1; p.style.width = b.offsetWidth + 'px'; p.style.transform = `translateX(${b.offsetLeft}px)`; }
+  const h = $('handle'), map = $('map');
+  const fromX = x => { const r = map.getBoundingClientRect(); return POOL - INST - ((x - r.left) / r.width * TOTAL - C0); };
+  h.addEventListener('pointerdown', e => { h.setPointerCapture(e.pointerId); dragging = true; h.classList.add('drag'); map.classList.add('dragging'); });
+  h.addEventListener('pointermove', e => { if (dragging) diskSet(fromX(e.clientX)); });
+  const endDrag = () => { if (!dragging) return; dragging = false; h.classList.remove('drag'); map.classList.remove('dragging'); const near = [80, 120, 160, MAX].find(g => Math.abs(g - mac) <= 3); if (near) diskSet(near); };
+  h.addEventListener('pointerup', endDrag); h.addEventListener('pointercancel', endDrag);
+  h.addEventListener('keydown', e => { const s = e.shiftKey ? 10 : 1; if (e.key === 'ArrowRight') diskSet(mac - s); else if (e.key === 'ArrowLeft') diskSet(mac + s); else if (e.key === 'Home') diskSet(MAX); else if (e.key === 'End') diskSet(MIN); else return; e.preventDefault(); });
+  $$('#presets button').forEach(b => b.addEventListener('click', () => diskSet(+b.dataset.gb)));
+
+  /* 4 stick fill (GB of 14.3 shown as %) */
+  function fillStick() { $$('#stick-fill div').forEach(d => { d.style.width = '0%'; requestAnimationFrame(() => requestAnimationFrame(() => d.style.width = d.dataset.w + '%')); }); }
+
+  /* 5 download simulation */
+  const N = 192, SIZE = 14.6; let prog = 0.62, paused = false, dlTimer = 0, shownPct = 0;
+  $('chunks').innerHTML = '<i></i>'.repeat(N);
+  const cells = $$('#chunks i');
+  function paintChunks(p, landing) {
+    const got = Math.floor(p * N);
+    cells.forEach((c, i) => { c.classList.toggle('ok', i < got - 2); c.classList.toggle('got', i >= got - 2 && i < got); });
+    if (landing && cells[got - 1]) { const c = cells[got - 1]; c.classList.add('land'); setTimeout(() => c.classList.remove('land'), 350); }
+  }
+  function paintDl(p) {
+    $('pct').textContent = Math.floor(p * 100);
+    $('dl-got').textContent = (p * SIZE).toFixed(1) + ' GB';
+    const mins = Math.max(0, Math.ceil((1 - p) * SIZE * 1024 / 11.8 / 60));
+    $('dl-eta').textContent = p >= 1 ? 'done' : mins + ' min';
+  }
+  function dlTick() {
+    if (paused || prog >= 1) return;
+    const before = Math.floor(prog * N);
+    prog = Math.min(1, prog + 0.0035);
+    const sp = (11.2 + Math.random() * 1.4).toFixed(1); $('dl-speed').textContent = sp + ' MB/s';
+    paintDl(prog); paintChunks(prog, Math.floor(prog * N) > before);
+    if (prog >= 1) { paintChunks(1.02); $('chk-count').textContent = '2 of 3'; const c2 = $('chk-2').querySelector('.ix'); c2.className = 'ix grow sq'; c2.innerHTML = '<svg class="i" style="width:14px"><use href="#i-check"/></svg>'; toast('Download complete. Apple\'s digest matched.'); }
+  }
+  $('dl-pause').addEventListener('click', () => {
+    paused = !paused;
+    $('dl-pause').innerHTML = paused ? '<svg class="i"><use href="#i-play"/></svg><span>Resume</span>' : '<svg class="i"><use href="#i-pause"/></svg><span>Pause</span>';
+    $('dl-speed').textContent = paused ? 'paused' : '11.8 MB/s';
+  });
+
+  /* checklist */
+  $('todo').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true');
+    const c = $('count'); c.textContent = $$('#todo [aria-checked="true"]').length + ' of 5'; c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
+  });
+  /* copy command */
+  document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (!b) return; navigator.clipboard?.writeText(b.dataset.copy).catch(() => {}); b.innerHTML = '<svg class="i"><use href="#i-check"/></svg>Copied'; setTimeout(() => b.innerHTML = '<svg class="i"><use href="#i-copy"/></svg>Copy', 1600); });
+  /* switches */
+  $$('.switch').forEach(s => s.addEventListener('click', () => s.setAttribute('aria-checked', s.getAttribute('aria-checked') !== 'true')));
+
+  /* per-screen entry effects */
+  function onEnter(name) {
+    if (name === 'room') { diskLayout(); }
+    if (name === 'usb') fillStick();
+    if (name === 'download') { clearInterval(dlTimer); tweenNum(0, prog, 900, p => { paintDl(p); paintChunks(p); }); setTimeout(() => { dlTimer = setInterval(dlTick, 420); }, reduce ? 0 : 950); }
+    else clearInterval(dlTimer);
+  }
+
+  /* theme with circular reveal */
+  $$('[data-theme-set]').forEach(b => b.addEventListener('click', e => {
+    const theme = b.dataset.themeSet; if ((document.documentElement.dataset.theme || 'light') === theme) return;
+    const apply = () => { document.documentElement.dataset.theme = theme; $$('[data-theme-set]').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+    if (!document.startViewTransition || reduce) return apply();
+    const x = e.clientX, y = e.clientY, r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    document.startViewTransition(apply).ready.then(() => document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] }, { duration: 700, easing: 'cubic-bezier(.16,1,.3,1)', pseudoElement: '::view-transition-new(root)' }));
+  }));
+
+  /* start */
+  diskPaint(mac);
+  show(location.hash.slice(1) || 'check');
+  const relayout = () => { moveRail(); moveTabs(); movePill($('presets')); };
+  addEventListener('resize', relayout);
+  new ResizeObserver(relayout).observe($('rail'));
+  document.fonts?.ready.then(() => { moveRail(); moveTabs(); movePill($('presets')); });
+</script>
+</body>
+</html>

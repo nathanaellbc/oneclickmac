@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>oneclickmac · Where should macOS live?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  /* Helvetica if installed; Arimo (Helvetica-metric) otherwise. The shipped app bundles TeX Gyre Heros. */
+  @font-face { font-family: "OCM Sans"; src: local("Helvetica Neue"), local("HelveticaNeue"), local("Helvetica"); font-weight: 400; }
+  @font-face { font-family: "OCM Sans"; src: local("Helvetica Neue Bold"), local("HelveticaNeue-Bold"), local("Helvetica Bold"), local("Helvetica-Bold"); font-weight: 700; }
+
+  :root {
+    --font: "OCM Sans", "TeX Gyre Heros", Arimo, Arial, sans-serif;
+    --desk: #e3e5ec;
+    --win: #ffffff;
+    --rail: #f6f7fa;
+    --line: #e8eaf0;
+    --ink: #121318;
+    --ink-2: #4b4f5c;
+    --ink-3: #5c6172;
+    --blue: #1660ff;   --blue-soft: #e6eeff;
+    --violet: #7a4dff;
+    --orange: #ff5b2e;
+    --lime: #c6f432;
+    --green: #17a957; --green-soft: #e2f6ea;
+    --amber: #b86e00; --amber-soft: #fff1d6;
+    --win-seg: #2b2d36;
+    --r-xl: 44px; --r-l: 30px; --r-m: 20px; --r-s: 14px;
+    --shadow: 0 1px 2px rgba(18,19,24,.06), 0 12px 32px -12px rgba(18,19,24,.18);
+    color-scheme: light;
+  }
+  [data-theme="dark"] {
+    --desk: #08090c; --win: #14161c; --rail: #191c23; --line: #262a34;
+    --ink: #f3f4f7; --ink-2: #b9bdca; --ink-3: #8c91a1;
+    --blue-soft: #18264a; --green-soft: #12301f; --amber-soft: #3a2a0c; --amber: #ffb547;
+    --win-seg: #3a3d48;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 16px 40px -14px rgba(0,0,0,.7);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  .sq { corner-shape: squircle; }
+  @supports (corner-shape: squircle) {
+    :root { --r-xl: 64px; --r-l: 44px; --r-m: 30px; --r-s: 20px; }
+  }
+  html { background: var(--desk); }
+  body { margin: 0; min-height: 100vh; font-family: var(--font); color: var(--ink); font-size: 14px; line-height: 1.45;
+         letter-spacing: -0.006em; -webkit-font-smoothing: antialiased; padding: 28px; display: grid; place-items: start center; }
+  ::selection { background: var(--blue); color: #fff; }
+  :focus-visible { outline: 2.5px solid var(--blue); outline-offset: 3px; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .sample { width: min(1320px, 100%); margin: 0 0 14px; color: var(--ink-3); font-size: 13px; }
+
+  .app { width: min(1320px, 100%); min-height: 820px; background: var(--win); border-radius: var(--r-xl); box-shadow: var(--shadow);
+         display: grid; grid-template-columns: 236px minmax(0, 1fr) 316px; overflow: hidden; }
+
+  /* ── rail ─────────────────────────────── */
+  .rail { padding: 26px 16px 18px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+  .mark { display: flex; align-items: center; gap: 11px; padding: 0 8px 26px; }
+  .mark svg { width: 38px; height: 38px; }
+  .mark b { font-size: 19px; letter-spacing: -0.04em; font-weight: 700; }
+  .step { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-s); color: var(--ink-2); font-weight: 500; text-align: left; width: 100%; }
+  .step:hover { background: var(--rail); }
+  .step .dot { width: 28px; height: 28px; border-radius: 10px; display: grid; place-items: center; background: var(--rail); color: var(--ink-3); }
+  .step .dot svg { width: 16px; height: 16px; }
+  .step.done .dot { background: var(--green-soft); color: var(--green); }
+  .step.now { background: var(--blue); color: #fff; }
+  .step.now .dot { background: rgba(255,255,255,.18); color: #fff; }
+  .step small { display: block; font-size: 12px; font-weight: 400; color: var(--ink-3); }
+  .step.now small { color: rgba(255,255,255,.78); }
+  .rail hr { border: 0; border-top: 1px solid var(--line); margin: 14px 8px; }
+  .theme { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; background: var(--rail); border-radius: var(--r-s); padding: 4px; }
+  .theme button { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 0; border-radius: 11px; color: var(--ink-3); font-size: 13px; }
+  .theme button[aria-pressed="true"] { background: var(--win); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); font-weight: 700; }
+  .theme svg { width: 16px; height: 16px; }
+
+  /* ── main ─────────────────────────────── */
+  .main { display: flex; flex-direction: column; min-width: 0; }
+  .bar { display: flex; align-items: center; gap: 12px; padding: 20px 28px; border-bottom: 1px solid var(--line); }
+  .verdict { flex: 1; display: flex; align-items: center; gap: 12px; background: var(--rail); border-radius: var(--r-m); padding: 12px 18px; color: var(--ink-2); }
+  .verdict .ok { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 5px var(--green-soft); }
+  .verdict b { color: var(--ink); }
+  .icon-btn { width: 46px; height: 46px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: var(--r-s); color: var(--ink-2); }
+  .icon-btn:hover { background: var(--rail); color: var(--ink); }
+
+  .pc { padding: 24px 28px 8px; }
+  .h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.03em; margin: 0; }
+  .lede { color: var(--ink-3); margin: 3px 0 0; }
+  .parts { display: grid; grid-template-columns: 1.05fr 1.35fr 1fr 1fr; gap: 14px; margin-top: 16px; }
+  .part { border-radius: var(--r-l); padding: 18px 18px 16px; min-height: 150px; display: flex; flex-direction: column; gap: 6px; color: #fff;
+          transition: transform .35s cubic-bezier(.16,1,.3,1); }
+  .part:hover { transform: translateY(-3px) rotate(-0.6deg); }
+  .part .k { display: flex; align-items: center; gap: 8px; font-size: 13px; opacity: .85; }
+  .part .k svg { width: 17px; height: 17px; }
+  .part .v { font-size: 21px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.08; }
+  .part .s { margin-top: auto; font-size: 13px; line-height: 1.35; }
+  .part .tag { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 5px 10px 5px 8px; border-radius: 999px; background: rgba(255,255,255,.2); }
+  .part .tag svg { width: 13px; height: 13px; stroke-width: 2.4; }
+  .p-cpu { background: var(--blue); }
+  .p-gpu { background: #111216; }
+  .p-gpu .tag { background: var(--lime); color: #111216; }
+  .p-wifi { background: var(--orange); }
+  .p-audio { background: var(--violet); }
+  [data-theme="dark"] .p-gpu { background: #000; box-shadow: inset 0 0 0 1px #2a2d36; }
+
+  /* disk step */
+  .disk { margin: 18px 28px 26px; border: 1px solid var(--line); border-radius: var(--r-l); padding: 24px 26px 22px; display: flex; flex-direction: column; gap: 18px; }
+  .disk-head { display: flex; flex-direction: column; gap: 16px; }
+  .drive > span { white-space: nowrap; }
+  .h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.05; margin: 0; }
+  .drives { display: flex; gap: 8px; }
+  .drive { display: flex; align-items: center; gap: 10px; padding: 9px 14px 9px 10px; border-radius: var(--r-s); border: 1.5px solid var(--line); text-align: left; }
+  .drive b { display: block; font-size: 13px; } .drive span { font-size: 12px; color: var(--ink-3); }
+  .drive[aria-checked="true"] { border-color: var(--blue); background: var(--blue-soft); }
+  .drive[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+
+  .map { position: relative; height: 96px; border-radius: var(--r-m); overflow: hidden; display: flex; user-select: none; background: var(--rail); }
+  .seg { height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 0 16px; color: #fff; min-width: 0; white-space: nowrap; overflow: hidden; }
+  .seg b { font-size: 15px; letter-spacing: -0.02em; } .seg span { font-size: 12px; opacity: .8; }
+  .seg-win { background: var(--win-seg); }
+  .seg-free { background: repeating-linear-gradient(-45deg, transparent 0 7px, rgba(255,255,255,.07) 7px 14px), var(--win-seg); color: rgba(255,255,255,.75); border-left: 1px solid rgba(255,255,255,.12); }
+  .seg-mac { background: var(--blue); }
+  .seg-inst { background: var(--violet); padding: 0; align-items: center; }
+  .handle { position: absolute; top: 10px; bottom: 10px; width: 22px; margin-left: -11px; border-radius: 9px; background: #fff; cursor: ew-resize;
+            box-shadow: 0 2px 6px rgba(0,0,0,.25); display: grid; place-items: center; touch-action: none; transition: transform .25s cubic-bezier(.16,1,.3,1); }
+  .handle::before { content: ""; width: 4px; height: 26px; border-radius: 2px; border-left: 1.5px solid #b5b9c6; border-right: 1.5px solid #b5b9c6; }
+  .handle:hover, .handle.drag { transform: scaleY(1.06) scaleX(1.12); }
+  .handle:focus-visible { outline-offset: 2px; }
+
+  .key { display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--ink-2); font-size: 13px; }
+  .key i { display: inline-block; width: 11px; height: 11px; border-radius: 4px; margin-right: 7px; vertical-align: -1px; }
+
+  .commit { display: flex; align-items: center; gap: 18px; padding-top: 4px; }
+  .size { font-size: 44px; font-weight: 700; letter-spacing: -0.05em; line-height: 1; min-width: 150px; }
+  .size small { font-size: 18px; letter-spacing: -0.02em; color: var(--ink-3); margin-left: 4px; }
+  .presets { display: flex; gap: 6px; }
+  .presets button { padding: 8px 13px; border-radius: 12px; background: var(--rail); color: var(--ink-2); font-weight: 500; font-size: 13px; }
+  .presets button[aria-pressed="true"] { background: var(--ink); color: var(--win); }
+  .go { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; background: var(--blue); color: #fff; font-weight: 700; font-size: 15px;
+        padding: 15px 22px; border-radius: var(--r-m); transition: transform .2s, box-shadow .2s; box-shadow: 0 6px 16px -8px rgba(18,19,24,.35); }
+  .go:hover { transform: translateY(-1px); background: #0b52eb; }
+  .go:active { transform: translateY(1px) scale(.99); }
+  .safe { display: flex; gap: 10px; align-items: flex-start; color: var(--ink-2); font-size: 13px; background: var(--rail); border-radius: var(--r-s); padding: 12px 14px; }
+  .safe svg { color: var(--green); width: 18px; height: 18px; margin-top: 1px; }
+  .warn { color: var(--amber); font-weight: 700; }
+
+  /* ── right panel ──────────────────────── */
+  .side { border-left: 1px solid var(--line); background: var(--rail); display: flex; flex-direction: column; }
+  [data-theme="dark"] .side { background: #111318; }
+  .tabs { display: flex; gap: 20px; padding: 26px 22px 0; border-bottom: 1px solid var(--line); }
+  .tabs button { padding-bottom: 14px; color: var(--ink-3); font-weight: 500; }
+  .tabs button[aria-selected="true"] { color: var(--ink); font-weight: 700; box-shadow: inset 0 -2.5px 0 var(--ink); }
+  .side-h { padding: 20px 22px 8px; display: flex; align-items: baseline; justify-content: space-between; }
+  .side-h h2 { margin: 0; font-size: 19px; letter-spacing: -0.03em; }
+  .side-h span { color: var(--ink-3); font-size: 13px; }
+  .todo { list-style: none; margin: 0; padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .todo button { width: 100%; display: flex; gap: 12px; align-items: flex-start; text-align: left; background: var(--win); border: 1px solid var(--line); border-radius: var(--r-m); padding: 13px 14px; }
+  .todo button:hover { border-color: #cfd3de; }
+  .todo .box { width: 22px; height: 22px; margin: 0; border-radius: 8px; border: 2px solid #cdd1dc; flex: none; display: grid; place-items: center; color: #fff;
+               transition: background-color .35s var(--ease), border-color .35s var(--ease); }
+  .todo .box svg { width: 13px; height: 13px; stroke-width: 3; stroke-dasharray: 22; stroke-dashoffset: 22; transition: stroke-dashoffset .45s var(--ease) .05s; }
+  .todo [aria-checked="true"] .box { background: var(--blue); border-color: var(--blue); animation: pop .5s var(--ease); }
+  .todo [aria-checked="true"] .box svg { stroke-dashoffset: 0; }
+  .todo b { display: inline; font-size: 14px; letter-spacing: -0.01em; transition: color .35s var(--ease);
+            background: linear-gradient(currentColor, currentColor) no-repeat 0 58% / 0% 1.5px; transition: color .35s var(--ease), background-size .5s var(--ease); }
+  .todo [aria-checked="true"] b { color: var(--ink-3); background-size: 100% 1.5px; }
+  .todo .t { display: block; }
+  .todo .t > span { display: block; color: var(--ink-3); font-size: 12.5px; margin-top: 2px; }
+  .todo code { font-family: inherit; font-weight: 700; color: var(--ink-2); }
+  .phone { margin: auto 14px 16px; display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: var(--r-m); background: var(--ink); color: var(--win); text-align: left; }
+  .phone b { display: block; font-size: 14px; } .phone span { font-size: 12.5px; opacity: .7; }
+  .phone .qr { width: 42px; height: 42px; border-radius: 11px; background: var(--win); color: var(--ink); display: grid; place-items: center; flex: none; }
+  .credit { padding: 0 22px 18px; color: var(--ink-3); font-size: 12px; }
+  .credit a { color: inherit; text-underline-offset: 3px; }
+
+  /* ── motion ───────────────────────────── */
+  :root { --ease: cubic-bezier(.16,1,.3,1); }
+  html, .app, .side, .rail, .verdict, .safe, .todo button, .drive, .icon-btn, .step, .step .dot, .presets button, .tabs button, .theme button, .phone, .disk {
+    transition: background-color .4s var(--ease), color .4s var(--ease), border-color .4s var(--ease), box-shadow .4s var(--ease), transform .4s var(--ease); }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+  @keyframes pop { from { transform: scale(.72); } }
+  @keyframes bump { from { opacity: 0; transform: translateY(-7px); } }
+  @keyframes breathe { 50% { box-shadow: 0 0 0 9px transparent; } }
+  [data-enter] { animation: rise .8s var(--ease) both; animation-delay: calc(var(--i, 0) * 40ms + 60ms); }
+
+  .verdict .ok { animation: breathe 2.6s ease-in-out infinite; }
+  .step:active, .presets button:active, .drive:active, .todo button:active, .icon-btn:active { transform: scale(.97); }
+  .part { transition: transform .5s var(--ease), box-shadow .5s var(--ease); }
+  .part:hover { box-shadow: 0 18px 30px -16px rgba(18,19,24,.45); }
+  .todo [aria-checked="true"] { background: color-mix(in srgb, var(--win) 70%, var(--rail)); }
+
+  /* disk: segments glide; while dragging they follow the pointer exactly */
+  .seg { transition: width .75s var(--ease); }
+  .handle { transition: left .75s var(--ease), transform .3s var(--ease), box-shadow .3s var(--ease); }
+  .map.dragging .seg, .map.dragging .handle { transition: transform .3s var(--ease), box-shadow .3s var(--ease); }
+  .handle.drag { box-shadow: 0 6px 16px rgba(0,0,0,.35); }
+
+  /* presets: one pill slides between the sizes */
+  .presets { position: relative; isolation: isolate; }
+  .presets button { position: relative; z-index: 1; }
+  .presets button[aria-pressed="true"] { background: transparent; color: var(--win); }
+  .pill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 12px; background: var(--ink); z-index: 0;
+          transition: transform .55s var(--ease), width .55s var(--ease), opacity .3s var(--ease); }
+
+  .go svg { transition: transform .45s var(--ease); }
+  .go:hover svg { transform: translateX(4px); }
+  .warn { display: block; max-height: 0; opacity: 0; overflow: hidden; transition: max-height .5s var(--ease), opacity .4s var(--ease), margin .5s var(--ease); }
+  .warn.show { max-height: 40px; opacity: 1; margin-top: 4px; }
+
+  /* tabs: sliding underline */
+  .tabs { position: relative; }
+  .tabs button[aria-selected="true"] { box-shadow: none; }
+  .tab-ind { position: absolute; left: 0; bottom: -1px; height: 2.5px; border-radius: 2px; background: var(--ink); transition: transform .5s var(--ease), width .5s var(--ease); }
+
+  /* theme switch: sliding knob + circular reveal */
+  .theme { position: relative; isolation: isolate; }
+  .theme button { position: relative; z-index: 1; }
+  .theme button[aria-pressed="true"] { background: transparent; box-shadow: none; }
+  .theme .knob { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 11px; background: var(--win);
+                 box-shadow: 0 1px 3px rgba(0,0,0,.12); transition: transform .55s var(--ease), background-color .4s var(--ease); }
+  :root:not([data-theme="dark"]) .theme .knob { transform: translateX(100%); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+  #count { display: inline-block; }
+  #count.bump { animation: bump .45s var(--ease); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M10 2.5v3.5M14 2.5v3.5M10 18v3.5M14 18v3.5M2.5 10H6M2.5 14H6M18 10h3.5M18 14h3.5"/></symbol>
+  <symbol id="i-gpu" viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="3"/><circle cx="9" cy="12" r="2.6"/><path d="M15 10h3M15 14h3M5.5 17.5V20"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0119 0M5.5 12.5a9.5 9.5 0 0113 0M8.5 16a5 5 0 017 0"/><circle cx="12" cy="19.2" r=".9" fill="currentColor"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9a4.5 4.5 0 010 6M18.6 6.5a8 8 0 010 11"/></symbol>
+  <symbol id="i-disk" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3.5"/><path d="M3 14.5h18"/><circle cx="17" cy="17" r=".8" fill="currentColor"/></symbol>
+  <symbol id="i-usb" viewBox="0 0 24 24"><rect x="7" y="9" width="10" height="12.5" rx="2.5"/><path d="M9 9V3.5h6V9M10.5 6h.01M13.5 6h.01"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 101.9-5M4.5 4v4h4"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2M4 12h16"/></symbol>
+  <symbol id="i-apple-ish" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12.5" rx="3"/><path d="M9 20.5h6M12 16.5v4"/></symbol>
+  <symbol id="i-backup" viewBox="0 0 24 24"><path d="M12 3.5l7 3v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9v-5z"/><path d="M9 12l2.2 2.2L15.5 10"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 019.5 4.5a8 8 0 1010 10z"/></symbol>
+  <symbol id="i-log" viewBox="0 0 24 24"><path d="M5 5.5h14M5 10h14M5 14.5h9M5 19h6"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.7"/><circle cx="12" cy="17" r=".7" fill="currentColor"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5l7 3v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9v-5z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+
+<p class="sample">oneclickmac mockup, step 3 of 6. The hardware is the author's PC; the disk sizes are sample numbers. Drag the white handle on the disk, or use the size buttons.</p>
+
+<div class="app sq" id="app">
+  <!-- rail -->
+  <nav class="rail" aria-label="Install steps">
+    <div class="mark">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <rect x="1" y="1" width="38" height="38" rx="13" fill="#1660ff" class="sq"/>
+        <circle cx="20" cy="20" r="9.5" fill="none" stroke="#fff" stroke-width="3.2"/>
+        <circle cx="20" cy="20" r="3.4" fill="#c6f432"/>
+      </svg>
+      <b>oneclickmac</b>
+    </div>
+    <button class="step done sq"><span class="dot sq"><svg class="i"><use href="#i-scan"/></svg></span><span>Check this PC<small>Done</small></span></button>
+    <button class="step done sq"><span class="dot sq"><svg class="i"><use href="#i-apple-ish"/></svg></span><span>Pick macOS<small>Sequoia 15.8.2</small></span></button>
+    <button class="step now sq" aria-current="step"><span class="dot sq"><svg class="i"><use href="#i-disk"/></svg></span><span>Make room<small>Now</small></span></button>
+    <button class="step sq"><span class="dot sq"><svg class="i"><use href="#i-usb"/></svg></span><span>USB stick<small>8 GB or more</small></span></button>
+    <button class="step sq"><span class="dot sq"><svg class="i"><use href="#i-down"/></svg></span><span>Download macOS<small>14.6 GB, offline copy</small></span></button>
+    <button class="step sq"><span class="dot sq"><svg class="i"><use href="#i-restart"/></svg></span><span>Restart and install<small>One command in Recovery</small></span></button>
+    <hr>
+    <button class="step sq"><span class="dot sq"><svg class="i"><use href="#i-backup"/></svg></span><span>EFI backups</span></button>
+    <button class="step sq"><span class="dot sq"><svg class="i"><use href="#i-gear"/></svg></span><span>Settings</span></button>
+    <div class="theme sq" role="group" aria-label="Theme"><span class="knob sq" aria-hidden="true"></span>
+      <button class="sq" data-theme-set="dark" aria-pressed="false"><svg class="i"><use href="#i-moon"/></svg>Dark</button>
+      <button class="sq" data-theme-set="light" aria-pressed="true"><svg class="i"><use href="#i-sun"/></svg>Light</button>
+    </div>
+  </nav>
+
+  <!-- main -->
+  <main class="main">
+    <div class="bar">
+      <div class="verdict sq"><span class="ok"></span><span>This PC can run <b>macOS Sequoia 15.8.2</b>. One part needs an extra driver after setup.</span></div>
+      <button class="icon-btn sq" aria-label="Show log"><svg class="i"><use href="#i-log"/></svg></button>
+      <button class="icon-btn sq" aria-label="Help"><svg class="i"><use href="#i-help"/></svg></button>
+    </div>
+
+    <section class="pc" aria-labelledby="pc-h">
+      <h2 class="h2" id="pc-h">Your PC</h2>
+      <p class="lede">What 1401's scan found, and how each part will behave in macOS.</p>
+      <div class="parts">
+        <article class="part p-cpu sq">
+          <span class="k"><svg class="i"><use href="#i-chip"/></svg>Processor</span>
+          <span class="v">Intel Core<br>i5-13600K</span>
+          <span class="s">Works out of the box. All 20 threads, power management on.</span>
+        </article>
+        <article class="part p-gpu sq">
+          <span class="k"><svg class="i"><use href="#i-gpu"/></svg>Graphics</span>
+          <span class="v">NVIDIA GeForce<br>RTX 3060 Ti</span>
+          <span class="tag"><svg class="i"><use href="#i-plus"/></svg>NullMoth driver</span>
+          <span class="s">Basic display during setup. Full acceleration after you install the NullMoth driver. That's why macOS 15 was picked.</span>
+        </article>
+        <article class="part p-wifi sq">
+          <span class="k"><svg class="i"><use href="#i-wifi"/></svg>Wi-Fi &amp; Bluetooth</span>
+          <span class="v">Intel AX211</span>
+          <span class="s">Works. Join networks with HeliPort.</span>
+        </article>
+        <article class="part p-audio sq">
+          <span class="k"><svg class="i"><use href="#i-sound"/></svg>Audio</span>
+          <span class="v">Realtek ALC897</span>
+          <span class="s">Works through AppleALC, layout 12.</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="disk sq" aria-labelledby="disk-h">
+      <div class="disk-head">
+        <div>
+          <h1 class="h1" id="disk-h">Where should macOS live?</h1>
+          <p class="lede">We borrow free space from a drive. Your files and Windows stay put.</p>
+        </div>
+        <div class="drives" role="radiogroup" aria-label="Drive">
+          <button class="drive sq" role="radio" aria-checked="true"><svg class="i"><use href="#i-disk"/></svg><span><b>ADATA SX6000PNP</b><span>512 GB NVMe · C:</span></span></button>
+          <button class="drive sq" role="radio" aria-checked="false" aria-disabled="true" title="macOS can't boot reliably from a USB hard drive"><svg class="i"><use href="#i-usb"/></svg><span><b>Seagate Expansion</b><span>USB drive · can't be used</span></span></button>
+        </div>
+      </div>
+
+      <div class="map sq" id="map">
+        <div class="seg seg-win" id="s-win"><b>Windows · C:</b><span class="num" id="t-win"></span></div>
+        <div class="seg seg-free" id="s-free"><b>Free on C:</b><span class="num" id="t-free"></span></div>
+        <div class="seg seg-mac" id="s-mac"><b>macOS</b><span class="num" id="t-mac"></span></div>
+        <div class="seg seg-inst" id="s-inst" title="Installer partition, 20 GB. You can delete it once macOS is running."></div>
+        <div class="handle sq" id="handle" role="slider" tabindex="0" aria-label="macOS size" aria-valuemin="60" aria-valuemax="215" aria-valuenow="120" aria-valuetext="120 GB"></div>
+      </div>
+
+      <div class="key">
+        <span><i style="background:var(--win-seg)"></i>Windows files, 205 GB, untouched</span>
+        <span><i style="background:var(--blue)"></i>macOS</span>
+        <span><i style="background:var(--violet)"></i>Installer, 20 GB, delete it after setup</span>
+      </div>
+
+      <div class="commit">
+        <div class="size num" id="size">120<small>GB</small></div>
+        <div class="presets" role="group" aria-label="Quick sizes">
+          <span class="pill" id="pill" aria-hidden="true"></span>
+          <button data-gb="80" aria-pressed="false" class="sq">80</button>
+          <button data-gb="120" aria-pressed="true" class="sq">120</button>
+          <button data-gb="160" aria-pressed="false" class="sq">160</button>
+          <button data-gb="215" aria-pressed="false" class="sq">Max</button>
+        </div>
+        <button class="go sq" id="go">Use <span class="num" id="go-n">120</span> GB for macOS<svg class="i"><use href="#i-arrow"/></svg></button>
+      </div>
+
+      <div class="safe sq"><svg class="i"><use href="#i-shield"/></svg><span id="safe">Nothing changes yet. Before C: is resized you'll see the exact plan and type <b>SHRINK</b> to confirm. Windows keeps <b class="num" id="keep"></b> free.<span class="warn" id="warn">That's the most we can take. Windows needs 25 GB of room to update.</span></span></div>
+    </section>
+  </main>
+
+  <!-- right panel -->
+  <aside class="side" aria-label="Before you restart">
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true">Checklist</button>
+      <button role="tab" aria-selected="false">BIOS</button>
+      <button role="tab" aria-selected="false">Help</button>
+      <span class="tab-ind" id="tabind" aria-hidden="true"></span>
+    </div>
+    <div class="side-h"><h2>Before you restart</h2><span class="num" id="count">2 of 6</span></div>
+    <ul class="todo" id="todo">
+      <li><button role="checkbox" aria-checked="true" class="sq"><span class="box sq"><svg class="i"><use href="#i-check"/></svg></span><span class="t"><b>Back up anything you'd miss</b><span>Shrinking C: is safe, but a backup is cheap.</span></span></button></li>
+      <li><button role="checkbox" aria-checked="true" class="sq"><span class="box sq"><svg class="i"><use href="#i-check"/></svg></span><span class="t"><b>Plug in a USB stick</b><span>SanDisk Ultra, 16 GB, found as D:</span></span></button></li>
+      <li><button role="checkbox" aria-checked="false" class="sq"><span class="box sq"><svg class="i"><use href="#i-check"/></svg></span><span class="t"><b>Secure Boot off</b><span>F2 at power-on, then <code>Security › Secure Boot</code></span></span></button></li>
+      <li><button role="checkbox" aria-checked="false" class="sq"><span class="box sq"><svg class="i"><use href="#i-check"/></svg></span><span class="t"><b>CSM off, Above 4G on</b><span><code>Boot › CSM</code> and <code>Advanced › PCI Configuration</code></span></span></button></li>
+      <li><button role="checkbox" aria-checked="false" class="sq"><span class="box sq"><svg class="i"><use href="#i-check"/></svg></span><span class="t"><b>VT-d off, XHCI Hand-off on</b><span>ASRock hides both under <code>Advanced</code></span></span></button></li>
+      <li><button role="checkbox" aria-checked="false" class="sq"><span class="box sq"><svg class="i"><use href="#i-check"/></svg></span><span class="t"><b>Know your boot key</b><span>F11 opens the boot menu on this board</span></span></button></li>
+    </ul>
+    <button class="phone sq"><span class="qr sq"><svg class="i"><use href="#i-qr"/></svg></span><span class="t"><b>Put these steps on your phone</b><span>Windows is off while macOS installs</span></span></button>
+    <p class="credit">Built on <a href="https://github.com/nullmoth/1401">1401</a> by NullMoth.</p>
+  </aside>
+</div>
+
+
+<script>
+  // Sample disk: C: is 465 GB, 205 GB used. Windows keeps at least 25 GB free. Installer partition is 20 GB.
+  const TOTAL = 465, USED = 205, RESERVE = 25, INST = 20, MIN = 60, MAX = TOTAL - USED - RESERVE - INST; // 215
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = id => document.getElementById(id);
+  const pct = gb => (gb / TOTAL * 100) + '%';
+  const easeOut = t => t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+  const clamp = v => Math.max(MIN, Math.min(MAX, Math.round(v)));
+  let mac = 120, shown = 0, raf = 0, dragging = false;
+
+  // Bar geometry follows `mac` at once; CSS transitions make it glide (or follow the pointer while dragging).
+  function layout() {
+    const free = TOTAL - USED - mac - INST;
+    $('s-win').style.width = pct(USED);
+    $('s-free').style.width = pct(free);
+    $('s-mac').style.width = pct(mac);
+    $('s-inst').style.width = pct(INST);
+    $('handle').style.left = pct(USED + free);
+    $('handle').setAttribute('aria-valuenow', mac);
+    $('handle').setAttribute('aria-valuetext', mac + ' GB');
+    document.querySelectorAll('.presets button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.gb === mac));
+    movePill();
+    $('warn').classList.toggle('show', mac === MAX);
+  }
+  // Numbers count toward the new value with the same curve as the bar.
+  function paint(v) {
+    v = Math.round(v);
+    const free = TOTAL - USED - v - INST;
+    $('t-win').textContent = USED + ' GB used';
+    $('t-free').textContent = free + ' GB stays free';
+    $('t-mac').textContent = v + ' GB';
+    $('size').firstChild.nodeValue = v;
+    $('go-n').textContent = v;
+    $('keep').textContent = free + ' GB';
+  }
+  function tween(to, ms = 750) {
+    cancelAnimationFrame(raf);
+    if (dragging || reduce) { shown = to; paint(to); return; }
+    const from = shown, t0 = performance.now();
+    const tick = now => {
+      const t = Math.min(1, (now - t0) / ms);
+      shown = from + (to - from) * easeOut(t);
+      paint(shown);
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  }
+  function set(v) { mac = clamp(v); layout(); tween(mac); }
+
+  function movePill() {
+    const b = document.querySelector('.presets button[aria-pressed="true"]'), p = $('pill');
+    if (!b) { p.style.opacity = 0; return; }
+    p.style.opacity = 1; p.style.width = b.offsetWidth + 'px'; p.style.transform = `translateX(${b.offsetLeft}px)`;
+  }
+  function moveTabInd() {
+    const b = document.querySelector('.tabs [aria-selected="true"]'), ind = $('tabind');
+    ind.style.width = b.offsetWidth + 'px'; ind.style.transform = `translateX(${b.offsetLeft}px)`;
+  }
+
+  // drag
+  const h = $('handle'), map = $('map');
+  function fromX(x) { const r = map.getBoundingClientRect(); return TOTAL - INST - (x - r.left) / r.width * TOTAL; }
+  h.addEventListener('pointerdown', e => { h.setPointerCapture(e.pointerId); dragging = true; h.classList.add('drag'); map.classList.add('dragging'); });
+  h.addEventListener('pointermove', e => { if (dragging) set(fromX(e.clientX)); });
+  const end = e => { if (!dragging) return; dragging = false; h.classList.remove('drag'); map.classList.remove('dragging');
+                     const near = [80, 120, 160, MAX].find(g => Math.abs(g - mac) <= 3); if (near) set(near); };   // gentle snap
+  h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+  h.addEventListener('keydown', e => {
+    const s = e.shiftKey ? 10 : 1, k = e.key;
+    if (k === 'ArrowLeft') set(mac + s); else if (k === 'ArrowRight') set(mac - s);
+    else if (k === 'Home') set(MAX); else if (k === 'End') set(MIN); else return;
+    e.preventDefault();
+  });
+  document.querySelectorAll('.presets button').forEach(b => b.addEventListener('click', () => set(+b.dataset.gb)));
+
+  // checklist
+  const todo = $('todo');
+  todo.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true');
+    const c = $('count');
+    c.textContent = todo.querySelectorAll('[aria-checked="true"]').length + ' of 6';
+    c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
+  });
+
+  // tabs
+  document.querySelectorAll('.tabs [role="tab"]').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('.tabs [role="tab"]').forEach(x => x.setAttribute('aria-selected', x === t));
+    moveTabInd();
+  }));
+
+  // theme: circular reveal from the button you pressed
+  document.querySelectorAll('[data-theme-set]').forEach(b => b.addEventListener('click', e => {
+    const theme = b.dataset.themeSet;
+    if ((document.documentElement.dataset.theme || 'light') === theme) return;
+    const apply = () => {
+      document.documentElement.dataset.theme = theme;
+      document.querySelectorAll('[data-theme-set]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    };
+    if (!document.startViewTransition || reduce) return apply();
+    const x = e.clientX, y = e.clientY, r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    document.startViewTransition(apply).ready.then(() =>
+      document.documentElement.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+        { duration: 700, easing: 'cubic-bezier(.16,1,.3,1)', pseudoElement: '::view-transition-new(root)' }));
+  }));
+
+  // entrance: everything rises in order, then the disk fills and the numbers count up
+  [...document.querySelectorAll('.rail > *, .bar, .pc > *, .part, .disk, .side > *')]
+    .forEach((el, i) => { el.dataset.enter = ''; el.style.setProperty('--i', i); });
+  ['s-free', 's-mac', 's-inst'].forEach(id => $(id).style.width = '0%');
+  $('s-win').style.width = '100%'; h.style.left = '100%';
+  paint(0); moveTabInd(); movePill();
+  setTimeout(() => { layout(); tween(mac, 1100); }, reduce ? 0 : 650);
+  addEventListener('resize', () => { movePill(); moveTabInd(); });
+  document.fonts?.ready.then(() => { movePill(); moveTabInd(); });
+</script>
+</body>
+</html>
