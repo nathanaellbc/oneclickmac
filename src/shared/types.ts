@@ -22,7 +22,7 @@ export interface StickStatus {
   match?: { backupId: string; files: number; mismatched: string[] }
   others: { model: string; sizeBytes: number; why: string }[]
 }
-export interface BiosSetting { name: string; value: string; required: boolean; why: string }
+export interface BiosSetting { name: string; value: string; required: boolean; why: string; now?: string }
 export interface BiosGuide { biosKey: string; bootKey: string; settings: BiosSetting[]; raw: string }
 export interface Backup { id: string; path: string; label: string; createdAt: string; files: number; bytes: number }
 export interface Settings { verbose: boolean; pickerTimeout: number; keepInstaller: boolean; removeInstall: boolean; theme: 'light' | 'dark'; backupSources: string[] }

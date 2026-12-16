@@ -1,0 +1,32 @@
+1. Before you start
+   - Back up anything you can't lose. Installing macOS erases the disk you choose for it.
+   - Install macOS on its own disk if you can. The installer erases the whole disk you pick, and that is the one step you can't undo.
+   - Have Ethernet ready. Many PC Wi-Fi cards don't work inside the macOS installer.
+2. BitLocker (Windows drive encryption)  (do this before changing the BIOS)
+   - The app couldn't tell whether BitLocker is on. If it is: save your recovery key first (Settings -> Privacy & security -> Device encryption, or aka.ms/myrecoverykey). Then the app pauses BitLocker for your next restarts. Changing Secure Boot with BitLocker running makes Windows ask for that key.
+3. Make the macOS stick
+   - The app does this part. Use a USB stick of 4 GB or larger; everything on it is erased.
+   - It writes this PC's boot files and downloads macOS Sequoia 15 straight from Apple, checking every piece against Apple's signature.
+4. Change these BIOS settings, then Save & Exit
+   - Before you restart, take a photo of this page with your phone. You can't see it while you're in the BIOS.
+   - Click **Restart into BIOS setup** in the app. Windows restarts straight into your BIOS setup.
+   - If that doesn't work: restart and press F2 or Del repeatedly right after power-on.
+   - These settings follow the scanned hardware and generated EFI. Menu names and vendor-family boot keys are suggestions; check the manual for the exact model and board revision. No firmware changes are automated.
+   - Change the settings below, then Save & Exit (on most boards F10). Let Windows start once to check it still boots.
+   - **Secure Boot -> Off** (must). The macOS stick isn't signed by Microsoft, so a PC with Secure Boot on refuses to start it. [already off, nothing to change] It's usually on a Boot or Security tab.
+   - **CSM (Compatibility Support Module / Legacy boot) -> Off** (must). macOS starts only in pure UEFI mode. With CSM on, graphics often stall during boot. If your BIOS doesn't have this setting, skip it.
+   - **Fast Boot (in the BIOS, not Windows) -> Off** (recommended). Fast Boot can skip USB setup, so the PC never sees the stick. If your BIOS doesn't have this setting, skip it.
+   - **Above 4G Decoding -> On** (must). Required by the NVIDIA driver: it maps the card's full memory above 4 GB. Availability and menu names depend on the board and firmware. Check the exact board manual; if unavailable, stop and report it.
+   - **Resizable BAR / Re-Size BAR -> On** (must). Required by the NVIDIA driver: without it the screen stays on the startup text once the driver is in. On some boards it appears only after Above 4G Decoding is On, or after CSM is Off.
+   - **XHCI Hand-off (and EHCI Hand-off if listed) -> On** (recommended). Lets macOS take over the USB ports from the firmware. If your BIOS doesn't have this setting, skip it.
+   - **CFG Lock (MSR 0xE2 write protection) -> Off** (recommended). macOS writes a CPU power-management register that CFG Lock freezes. Most BIOSes hide it. Skip it: your EFI already works around CFG Lock.
+   - **VT-d -> Off** (must). On 12th-gen and newer Intel, including Core Ultra, macOS freezes at EXITBS:START with VT-d on. Turning it off is what got these PCs past it. Some laptops hide it: look on the Advanced or overclocking pages. On some (HONOR) it appears only after X2APIC is turned off. Turn off Kernel DMA Protection or Pre-boot DMA Protection too if the BIOS lists them.
+5. Start from the stick
+   - Leave the stick plugged in. Click **Restart now and pick the USB stick (Use a device)** in the app. Windows restarts into its blue startup menu: choose Use a device, then your USB stick.
+   - Or restart and press F11 repeatedly as the PC starts, to open its boot menu, then pick the USB stick marked UEFI.
+   - A boot menu appears. Pick the macOS installer (the entry ending in '(dmg)').
+6. Install macOS
+   - Open Disk Utility -> View -> Show All Devices. Select the whole DISK you chose for macOS (not Windows' disk). Erase it as 'Macintosh HD', format APFS, scheme GUID Partition Map.
+   - Quit Disk Utility, choose Reinstall macOS, and pick 'Macintosh HD'.
+   - The PC restarts several times. Each time, start from the stick again and pick 'macOS Installer' until it becomes 'Macintosh HD'.
+   - Keep the stick. For now it's how this PC starts macOS.

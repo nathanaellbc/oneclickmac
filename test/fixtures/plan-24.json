@@ -1,0 +1,218 @@
+{
+ "ok": true,
+ "out_dir": "C:\\fake\\plan",
+ "macos_version": "24.99.99",
+ "smbios": "MacPro7,1",
+ "needs_oclp": false,
+ "disabled_devices": {
+  "Sound: High Definition Audio Device (24G2W1G4)": "10DE-009E"
+ },
+ "bios_requirements": [
+  "Enable Above 4G Decoding",
+  "Disable Resizable BAR/Smart Access Memory"
+ ],
+ "kexts": [
+  "Lilu",
+  "VirtualSMC",
+  "SMCProcessor",
+  "SMCSuperIO",
+  "WhateverGreen",
+  "AppleALC",
+  "itlwm",
+  "BlueToolFixup",
+  "IntelBluetoothFirmware",
+  "IntelBTPatcher",
+  "RealtekRTL8111",
+  "USBToolBox",
+  "UTBDefault",
+  "XHCI-unsupported",
+  "NVMeFix",
+  "AMFIPass",
+  "CpuTopologyRebuild",
+  "RestrictEvents"
+ ],
+ "decisions": [
+  {
+   "prompt": "Please enter the macOS version you want to use (default: macOS Tahoe 26):",
+   "answer": "24",
+   "context": "Press Enter to continue...\n== Select macOS Version\nAvailable macOS versions:\n   24. macOS Sequoia 15\n   25. macOS Tahoe 26\nNote:\n- To select a major version, enter the number (e.g., 19).\n- To specify a full version, use the Darwin version format (e.g., 22.4.6).\nQ. Quit"
+  },
+  {
+   "prompt": "Select kext for your Intel WiFi device (default: itlwm):",
+   "answer": "",
+   "context": "Please enter the macOS version you want to use (default: macOS Tahoe 26): 24\n== Hardware Customization\n== Select Required Kernel Extensions\nChecking for required kernel extensions...\n*** Found Intel(R) Wi-Fi 6E AX211 160MHz is Intel WiFi device.\nNote: Intel WiFi devices have two available kext options:\n1. AirportItlwm - Uses native WiFi settings menu\n   \u2022 Provides Handoff, Universal Clipboard, Location Services, Instant Hotspot support\n   \u2022 Supports enterprise-level security\n   \u2022 Since macOS Sequoia 15: Can work with OCLP root patch but may cause issues\n2. itlwm - More stable overall\n   \u2022 Works with HeliPort app instead of native WiFi settings menu\n   \u2022 No Apple Continuity features and enterprise-level security\n   \u2022 Can connect to Hidden Networks"
+  }
+ ],
+ "notices": [
+  "NullMoth driver: NVIDIA GeForce RTX 3060 Ti selected for macOS 15 Sequoia. This card is in NVIDIA's supported list but has not been tested with the driver yet.",
+  "3. Sound:\n   - Realtek(R) Audio: Up to macOS Tahoe 26\n      - Audio Endpoint: Speakers\n   - High Definition Audio Device: Unsupported\n      - Audio Endpoint: 24G2W1G4\n   - EMEET SmartCam C60E 4K: Up to macOS Tahoe 26\n      - Audio Endpoint: Microphone\n4. Network:\n   - Realtek PCIe GbE Family Controller: Up to macOS Tahoe 26\n   - Apple Mobile Device Ethernet: Unchecked\n   - Intel(R) Wi-Fi 6E AX211 160MHz: Up to macOS Tahoe 26\n      - Continuity Support: Partial (Handoff and Universal Clipboard with AirportItlwm)\n      Note: AirDrop, Universal Clipboard, Instant Hotspot,... not available\n5. Storage Controllers:\n   - XPG GAMMIXS1 1L, XPG GAMMIX S5, LEGEND 710 / 740, SWORDFISH NVMe SSD (DRAM-less): Up to macOS Tahoe 26\n6. Bluetooth:\n   - Intel(R) Wireless Bluetooth(R): Up to macOS Tahoe 26",
+  "SMBIOS: MacPro7,1 - it runs macOS 15 and macOS 26 (iMacPro1,1 does not run macOS 26).",
+  "Wi-Fi: this Intel card uses itlwm. In macOS, Wi-Fi is joined with the HeliPort app (github.com/OpenIntelWireless/HeliPort/releases), not the menu bar; install it after setup.",
+  " iASL Warning: There were 224 external control methods found during\n disassembly, but only 480 were resolved (4294967040 unresolved). Additional\n ACPI tables may be required to properly disassemble the code. This\n resulting disassembler output file may not compile because the\n disassembler did not know how many arguments to assign to the\n unresolved methods. Note: SSDTs can be dynamically loaded at\n runtime and may or may not be available via the host OS.\n To specify the tables needed to resolve external control method\n references, the -e option can be used to specify the filenames.\n Example iASL invocations:\n     iasl -e ssdt1.aml ssdt2.aml ssdt3.aml -d dsdt.aml\n     iasl -e dsdt.aml ssdt2.aml -d ssdt1.aml\n     iasl -e ssdt*.aml -d dsdt.aml\n In addition, the -fe option can be used to specify a file containing\n control method external declarations with the associated method\n argument counts. Each line of the file must be of the form:\n     External (<method pathname>, MethodObj, <argument count>)\n Invocation:\n     iasl -fe refs.txt -d dsdt.aml\nFile appears to be binary: found 5070 non-ASCII characters, disassembling\nBinary file appears to be a valid ACPI table, disassembling\nInput file ssdt1.aml, Length 0x5D34 (23860) bytes\nACPI: SSDT 0x0000000000000000 005D34 (v02 CpuRef CpuSsdt  00003000 INTL 20200717)\nPass 1 parse of [SSDT]\nPass 2 parse of [SSDT]\nParsing Deferred Opcodes (Methods/Buffers/Packages/Regions)\nParsing completed\nDisassembly completed\nASL Output:    ssdt1.dsl - 297408 bytes\n iASL Warning: There were 224 external control methods found during\n disassembly, but only 480 were resolved (4294967040 unresolved). Additional\n ACPI tables may be required to properly disassemble the code. This\n resulting disassembler output file may not compile because the\n disassembler did not know how many arguments to assign to the\n unresolved methods. Note: SSDTs can be dynamically loaded at\n runtime and may or may not be available via the host OS.\n To specify the tables needed to resolve external control method\nACPI: iasl stopped on this DSDT (exit 4294967295 = 0xffffffff): a name is defined twice and iasl did not say which, so it could not be renamed for reading. The table is included in this build log - send the log with Send logs so the repair can be added. Continuing without pre-patch disassembly.\nDone.\n== Compatibility Checker\nChecking compatibility with macOS for the following devices:\n1. CPU:\n   - 13th Gen Intel(R) Core(TM) i5-13600K: Up to macOS Tahoe 26\n2. GPU:\n   - NVIDIA GeForce RTX 3060 Ti: Unsupported\n      - Connected Monitor: 24G2W1G4 (DP)\nYou cannot install macOS without a supported GPU.\nPlease do NOT spam my inbox or issue tracker about this issue anymore!"
+ ],
+ "error": "",
+ "failure_frames": [],
+ "report_sha256": "8dae233c4f07d38fb033974d0bbf9984ccd53a1d4c299c2536b793e896c71dc6",
+ "policy_changes": [],
+ "validation": {},
+ "hardware_summary": {
+  "CPU": {
+   "Manufacturer": "Intel",
+   "Processor Name": "13th Gen Intel(R) Core(TM) i5-13600K",
+   "Codename": "Raptor Lake-S",
+   "Core Count": "14",
+   "CPU Count": "01"
+  },
+  "Motherboard": {
+   "Name": "ASROCK B760M-ITX/D4 WIFI",
+   "Chipset": "B760",
+   "Platform": "Desktop"
+  },
+  "BIOS": {
+   "Version": "12.02",
+   "Firmware Type": "UEFI"
+  },
+  "GPU": [
+   {
+    "name": "NVIDIA GeForce RTX 3060 Ti",
+    "Manufacturer": "NVIDIA",
+    "Codename": "Unknown",
+    "Device ID": "10DE-2489",
+    "Device Type": "Discrete GPU",
+    "Subsystem ID": "663019DA",
+    "PCI Path": "PciRoot(0x0)/Pci(0x1,0x0)/Pci(0x0,0x0)",
+    "ACPI Path": "\\_SB.PC00.PEG1.PEGP",
+    "Resizable BAR": "Disabled"
+   }
+  ],
+  "Network": [
+   {
+    "name": "Realtek PCIe GbE Family Controller",
+    "Bus Type": "PCI",
+    "Device ID": "10EC-8168",
+    "Subsystem ID": "81681849",
+    "PCI Path": "PciRoot(0x0)/Pci(0x1d,0x0)/Pci(0x0,0x0)",
+    "ACPI Path": "\\_SB.PC00.RP15.PXSX"
+   },
+   {
+    "name": "Apple Mobile Device Ethernet",
+    "Bus Type": "USB",
+    "Device ID": "05AC-12A8"
+   },
+   {
+    "name": "Intel(R) Wi-Fi 6E AX211 160MHz",
+    "Bus Type": "PCI",
+    "Device ID": "8086-7A70",
+    "Subsystem ID": "00948086",
+    "PCI Path": "PciRoot(0x0)/Pci(0x14,0x3)",
+    "ACPI Path": "\\_SB.PC00.CNVW"
+   }
+  ],
+  "USB Controllers": [
+   {
+    "name": "Intel(R) USB 3.20 eXtensible Host Controller - 1.20 (Microsoft)",
+    "Bus Type": "PCI",
+    "Device ID": "8086-7A60",
+    "Subsystem ID": "7A601849",
+    "PCI Path": "PciRoot(0x0)/Pci(0x14,0x0)",
+    "ACPI Path": "\\_SB.PC00.XHCI"
+   }
+  ],
+  "Monitor": [
+   {
+    "name": "24G2W1G4",
+    "Connector Type": "DP",
+    "Connected GPU": "NVIDIA GeForce RTX 3060 Ti"
+   }
+  ],
+  "Storage Controllers": [
+   {
+    "name": "Raptor Lake SATA AHCI Controller",
+    "Bus Type": "PCI",
+    "Device ID": "8086-7A62",
+    "Subsystem ID": "7A621849",
+    "PCI Path": "PciRoot(0x0)/Pci(0x17,0x0)",
+    "ACPI Path": "\\_SB.PC00.SAT0"
+   },
+   {
+    "name": "XPG GAMMIXS1 1L, XPG GAMMIX S5, LEGEND 710 / 740, SWORDFISH NVMe SSD (DRAM-less)",
+    "Bus Type": "PCI",
+    "Device ID": "1CC1-5766",
+    "Subsystem ID": "57661CC1",
+    "PCI Path": "PciRoot(0x0)/Pci(0x6,0x0)/Pci(0x0,0x0)",
+    "ACPI Path": "\\_SB.PC00.PEG0.PEGP"
+   }
+  ],
+  "Storage Drives": [
+   {
+    "name": "Disk 1",
+    "Model": "USB 3.0",
+    "Bus Type": "USB",
+    "Size": 1000204886016
+   },
+   {
+    "name": "Disk 0",
+    "Model": "ADATA SX6000PNP",
+    "Bus Type": "NVMe",
+    "Size": 512110190592,
+    "System": true
+   },
+   {
+    "name": "Disk 2",
+    "Model": "SanDisk 3.2Gen1",
+    "Bus Type": "USB",
+    "Size": 15401484288
+   }
+  ],
+  "Input": [
+   {
+    "name": "Aluminium Keyboard (ANSI)",
+    "Bus Type": "USB",
+    "Device ID": "05AC-024F"
+   },
+   {
+    "name": "USB Input Device",
+    "Bus Type": "USB",
+    "Device ID": "25A7-FA0F"
+   },
+   {
+    "name": "USB Input Device_#1",
+    "Bus Type": "USB",
+    "Device ID": "328F-00F3"
+   }
+  ],
+  "Sound": [
+   {
+    "name": "Realtek(R) Audio",
+    "Bus Type": "HDAUDIO",
+    "Device ID": "10EC-0897",
+    "Subsystem ID": "18491897"
+   },
+   {
+    "name": "High Definition Audio Device",
+    "Bus Type": "HDAUDIO",
+    "Device ID": "10DE-009E",
+    "Subsystem ID": "19DA6630"
+   },
+   {
+    "name": "EMEET SmartCam C60E 4K",
+    "Bus Type": "USB",
+    "Device ID": "328F-00F3"
+   }
+  ],
+  "Bluetooth": [
+   {
+    "name": "Intel(R) Wireless Bluetooth(R)",
+    "Bus Type": "USB",
+    "Device ID": "8087-0033"
+   }
+  ],
+  "not_observed": [
+   "USB port-to-connector routing",
+   "BIOS setup options",
+   "GPU BAR/VRAM size",
+   "CPUID leaves",
+   "fan and RGB wiring"
+  ]
+ }
+}
