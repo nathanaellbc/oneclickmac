@@ -1,0 +1,1078 @@
+{
+ "042-45246": {
+  "PostDate": "2023-09-11T17:15:11Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/14/38/042-45246-A_NLFOFLCJFZ/jk992zbv98sdzz3rgc7mrccjl3l22ruk1c/InstallAssistant.pkg",
+    "Size": 12416490165,
+    "Digest": "01e1be1b5ea751633fdeb70c3824e56b76d2cf1a",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/14/38/042-45246-A_NLFOFLCJFZ/jk992zbv98sdzz3rgc7mrccjl3l22ruk1c/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 42728
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/14/38/042-45246-A_NLFOFLCJFZ/jk992zbv98sdzz3rgc7mrccjl3l22ruk1c/UpdateBrain.zip",
+    "Size": 2001123,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/14/38/042-45246-A_NLFOFLCJFZ/jk992zbv98sdzz3rgc7mrccjl3l22ruk1c/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/14/38/042-45246-A_NLFOFLCJFZ/jk992zbv98sdzz3rgc7mrccjl3l22ruk1c/InstallInfo.plist",
+    "Size": 188,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/14/38/042-45246-A_NLFOFLCJFZ/jk992zbv98sdzz3rgc7mrccjl3l22ruk1c/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/14/38/042-45246-A_NLFOFLCJFZ/jk992zbv98sdzz3rgc7mrccjl3l22ruk1c/BuildManifest.plist",
+    "Size": 1650457,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/14/38/042-45246-A_NLFOFLCJFZ/jk992zbv98sdzz3rgc7mrccjl3l22ruk1c/BuildManifest.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/14/38/042-45246-A_NLFOFLCJFZ/jk992zbv98sdzz3rgc7mrccjl3l22ruk1c/MajorOSInfo.pkg",
+    "Size": 2633154,
+    "Digest": "2388590aa680588b964cce2845b171fccfcb6017",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/14/38/042-45246-A_NLFOFLCJFZ/jk992zbv98sdzz3rgc7mrccjl3l22ruk1c/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/14/38/042-45246-A_NLFOFLCJFZ/jk992zbv98sdzz3rgc7mrccjl3l22ruk1c/Info.plist",
+    "Size": 5782,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/14/38/042-45246-A_NLFOFLCJFZ/jk992zbv98sdzz3rgc7mrccjl3l22ruk1c/Info.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/14/38/042-45246-A_NLFOFLCJFZ/jk992zbv98sdzz3rgc7mrccjl3l22ruk1c/042-45246.English.dist"
+  }
+ },
+ "052-60131": {
+  "PostDate": "2024-03-18T17:11:48Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/46/57/052-60131-A_KM2RH04C2D/9yzvba1uvpem2wuo95r459qno57qaizwf2/BuildManifest.plist",
+    "Size": 2211650,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/46/57/052-60131-A_KM2RH04C2D/9yzvba1uvpem2wuo95r459qno57qaizwf2/BuildManifest.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/46/57/052-60131-A_KM2RH04C2D/9yzvba1uvpem2wuo95r459qno57qaizwf2/UpdateBrain.zip",
+    "Size": 3185864,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/46/57/052-60131-A_KM2RH04C2D/9yzvba1uvpem2wuo95r459qno57qaizwf2/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/46/57/052-60131-A_KM2RH04C2D/9yzvba1uvpem2wuo95r459qno57qaizwf2/InstallAssistant.pkg",
+    "Size": 12408638012,
+    "Digest": "944dfc7d3fff5bbf4c07a1fe6c396ac72659b197",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/46/57/052-60131-A_KM2RH04C2D/9yzvba1uvpem2wuo95r459qno57qaizwf2/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 42692
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/46/57/052-60131-A_KM2RH04C2D/9yzvba1uvpem2wuo95r459qno57qaizwf2/Info.plist",
+    "Size": 5233,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/46/57/052-60131-A_KM2RH04C2D/9yzvba1uvpem2wuo95r459qno57qaizwf2/Info.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/46/57/052-60131-A_KM2RH04C2D/9yzvba1uvpem2wuo95r459qno57qaizwf2/InstallInfo.plist",
+    "Size": 188,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/46/57/052-60131-A_KM2RH04C2D/9yzvba1uvpem2wuo95r459qno57qaizwf2/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/46/57/052-60131-A_KM2RH04C2D/9yzvba1uvpem2wuo95r459qno57qaizwf2/MajorOSInfo.pkg",
+    "Size": 1290902,
+    "Digest": "70777b87bcba496570af82fc8c79e38a4e321443",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/46/57/052-60131-A_KM2RH04C2D/9yzvba1uvpem2wuo95r459qno57qaizwf2/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/46/57/052-60131-A_KM2RH04C2D/9yzvba1uvpem2wuo95r459qno57qaizwf2/052-60131.English.dist"
+  }
+ },
+ "093-22004": {
+  "PostDate": "2025-08-27T17:09:43Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/09/46/093-22004-A_QNZEDC334I/phigx2zvoggml6sh79my4y51fnvgy8hix4/UpdateBrain.zip",
+    "Size": 3505137,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/09/46/093-22004-A_QNZEDC334I/phigx2zvoggml6sh79my4y51fnvgy8hix4/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/09/46/093-22004-A_QNZEDC334I/phigx2zvoggml6sh79my4y51fnvgy8hix4/Info.plist",
+    "Size": 5450,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/09/46/093-22004-A_QNZEDC334I/phigx2zvoggml6sh79my4y51fnvgy8hix4/Info.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/09/46/093-22004-A_QNZEDC334I/phigx2zvoggml6sh79my4y51fnvgy8hix4/MajorOSInfo.pkg",
+    "Size": 1334751,
+    "Digest": "a3dff5e7e10200fe92900453e35eb3f6a7584af9",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/09/46/093-22004-A_QNZEDC334I/phigx2zvoggml6sh79my4y51fnvgy8hix4/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/09/46/093-22004-A_QNZEDC334I/phigx2zvoggml6sh79my4y51fnvgy8hix4/InstallAssistant.pkg",
+    "Size": 12205110942,
+    "Digest": "072098c6b951701714537d333f8e7dded6d64390",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/09/46/093-22004-A_QNZEDC334I/phigx2zvoggml6sh79my4y51fnvgy8hix4/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 41972
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/09/46/093-22004-A_QNZEDC334I/phigx2zvoggml6sh79my4y51fnvgy8hix4/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/09/46/093-22004-A_QNZEDC334I/phigx2zvoggml6sh79my4y51fnvgy8hix4/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/09/46/093-22004-A_QNZEDC334I/phigx2zvoggml6sh79my4y51fnvgy8hix4/BuildManifest.plist",
+    "Size": 8054356,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/09/46/093-22004-A_QNZEDC334I/phigx2zvoggml6sh79my4y51fnvgy8hix4/BuildManifest.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/09/46/093-22004-A_QNZEDC334I/phigx2zvoggml6sh79my4y51fnvgy8hix4/093-22004.English.dist"
+  }
+ },
+ "047-32248": {
+  "PostDate": "2026-02-02T18:46:21Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/10/18/047-32248-A_Y7S9K47C9M/rqg3zuwb6dkofsdilmz22awvxtq2sxwr15/Info.plist",
+    "Size": 5786,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/10/18/047-32248-A_Y7S9K47C9M/rqg3zuwb6dkofsdilmz22awvxtq2sxwr15/Info.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/10/18/047-32248-A_Y7S9K47C9M/rqg3zuwb6dkofsdilmz22awvxtq2sxwr15/MajorOSInfo.pkg",
+    "Size": 2633143,
+    "Digest": "1cdd36c5111dec145d665de72fd9296087ae7c90",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/10/18/047-32248-A_Y7S9K47C9M/rqg3zuwb6dkofsdilmz22awvxtq2sxwr15/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/10/18/047-32248-A_Y7S9K47C9M/rqg3zuwb6dkofsdilmz22awvxtq2sxwr15/BuildManifest.plist",
+    "Size": 1646985,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/10/18/047-32248-A_Y7S9K47C9M/rqg3zuwb6dkofsdilmz22awvxtq2sxwr15/BuildManifest.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/10/18/047-32248-A_Y7S9K47C9M/rqg3zuwb6dkofsdilmz22awvxtq2sxwr15/InstallInfo.plist",
+    "Size": 188,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/10/18/047-32248-A_Y7S9K47C9M/rqg3zuwb6dkofsdilmz22awvxtq2sxwr15/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/10/18/047-32248-A_Y7S9K47C9M/rqg3zuwb6dkofsdilmz22awvxtq2sxwr15/InstallAssistant.pkg",
+    "Size": 12413681835,
+    "Digest": "e6ca87c50853575044b7410424070b5740847f77",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/10/18/047-32248-A_Y7S9K47C9M/rqg3zuwb6dkofsdilmz22awvxtq2sxwr15/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 42692
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/10/18/047-32248-A_Y7S9K47C9M/rqg3zuwb6dkofsdilmz22awvxtq2sxwr15/UpdateBrain.zip",
+    "Size": 2001696,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/10/18/047-32248-A_Y7S9K47C9M/rqg3zuwb6dkofsdilmz22awvxtq2sxwr15/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/10/18/047-32248-A_Y7S9K47C9M/rqg3zuwb6dkofsdilmz22awvxtq2sxwr15/047-32248.English.dist"
+  }
+ },
+ "062-40406": {
+  "PostDate": "2026-02-09T18:30:00Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/24/16/062-40406-A_LQ4WW26M04/j7bl9ygay5prezturwh72ai10fvseh2uhw/InstallInfo.plist",
+    "Size": 188,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/24/16/062-40406-A_LQ4WW26M04/j7bl9ygay5prezturwh72ai10fvseh2uhw/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/24/16/062-40406-A_LQ4WW26M04/j7bl9ygay5prezturwh72ai10fvseh2uhw/MajorOSInfo.pkg",
+    "Size": 1290902,
+    "Digest": "cf69a544a7395d75bfec390d4817d320b73d8950",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/24/16/062-40406-A_LQ4WW26M04/j7bl9ygay5prezturwh72ai10fvseh2uhw/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/24/16/062-40406-A_LQ4WW26M04/j7bl9ygay5prezturwh72ai10fvseh2uhw/UpdateBrain.zip",
+    "Size": 3185778,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/24/16/062-40406-A_LQ4WW26M04/j7bl9ygay5prezturwh72ai10fvseh2uhw/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/24/16/062-40406-A_LQ4WW26M04/j7bl9ygay5prezturwh72ai10fvseh2uhw/Info.plist",
+    "Size": 5233,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/24/16/062-40406-A_LQ4WW26M04/j7bl9ygay5prezturwh72ai10fvseh2uhw/Info.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/24/16/062-40406-A_LQ4WW26M04/j7bl9ygay5prezturwh72ai10fvseh2uhw/BuildManifest.plist",
+    "Size": 2211650,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/24/16/062-40406-A_LQ4WW26M04/j7bl9ygay5prezturwh72ai10fvseh2uhw/BuildManifest.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/24/16/062-40406-A_LQ4WW26M04/j7bl9ygay5prezturwh72ai10fvseh2uhw/InstallAssistant.pkg",
+    "Size": 12409187001,
+    "Digest": "a654cd91b86528bbf0e1b006e9a7e62967f73de8",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/24/16/062-40406-A_LQ4WW26M04/j7bl9ygay5prezturwh72ai10fvseh2uhw/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 42692
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/24/16/062-40406-A_LQ4WW26M04/j7bl9ygay5prezturwh72ai10fvseh2uhw/062-40406.English.dist"
+  }
+ },
+ "140-88558": {
+  "PostDate": "2026-08-24T22:50:35Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/13/30/140-88558-A_TN3FIE7J63/p61cqj3ktmcqilz3q64ls4ekp1os9c8qbp/UpdateBrain.zip",
+    "Size": 3863653,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/13/30/140-88558-A_TN3FIE7J63/p61cqj3ktmcqilz3q64ls4ekp1os9c8qbp/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/13/30/140-88558-A_TN3FIE7J63/p61cqj3ktmcqilz3q64ls4ekp1os9c8qbp/BuildManifest.plist",
+    "Size": 10083730,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/13/30/140-88558-A_TN3FIE7J63/p61cqj3ktmcqilz3q64ls4ekp1os9c8qbp/BuildManifest.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/13/30/140-88558-A_TN3FIE7J63/p61cqj3ktmcqilz3q64ls4ekp1os9c8qbp/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/13/30/140-88558-A_TN3FIE7J63/p61cqj3ktmcqilz3q64ls4ekp1os9c8qbp/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/13/30/140-88558-A_TN3FIE7J63/p61cqj3ktmcqilz3q64ls4ekp1os9c8qbp/MajorOSInfo.pkg",
+    "Size": 1409635,
+    "Digest": "18eb447ab70355d67d90bb157ba7d3c111ac8952",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/13/30/140-88558-A_TN3FIE7J63/p61cqj3ktmcqilz3q64ls4ekp1os9c8qbp/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/13/30/140-88558-A_TN3FIE7J63/p61cqj3ktmcqilz3q64ls4ekp1os9c8qbp/Info.plist",
+    "Size": 5456,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/13/30/140-88558-A_TN3FIE7J63/p61cqj3ktmcqilz3q64ls4ekp1os9c8qbp/Info.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/13/30/140-88558-A_TN3FIE7J63/p61cqj3ktmcqilz3q64ls4ekp1os9c8qbp/InstallAssistant.pkg",
+    "Size": 13654790295,
+    "Digest": "10632733f9b4ab1397fffc98b53e6790e4c2c1b0",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/13/30/140-88558-A_TN3FIE7J63/p61cqj3ktmcqilz3q64ls4ekp1os9c8qbp/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 46976
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/13/30/140-88558-A_TN3FIE7J63/p61cqj3ktmcqilz3q64ls4ekp1os9c8qbp/140-88558.English.dist"
+  }
+ },
+ "140-85388": {
+  "PostDate": "2026-08-24T22:50:03Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/16/08/140-85388-A_3LX3Q36I6P/zxod6nr7zkovvsml6s628z44gdbc4exa5p/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/16/08/140-85388-A_3LX3Q36I6P/zxod6nr7zkovvsml6s628z44gdbc4exa5p/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/16/08/140-85388-A_3LX3Q36I6P/zxod6nr7zkovvsml6s628z44gdbc4exa5p/UpdateBrain.zip",
+    "Size": 4150654,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/16/08/140-85388-A_3LX3Q36I6P/zxod6nr7zkovvsml6s628z44gdbc4exa5p/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/16/08/140-85388-A_3LX3Q36I6P/zxod6nr7zkovvsml6s628z44gdbc4exa5p/com_apple_MobileAsset_MacSoftwareUpdate.plist",
+    "Size": 1428236,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/16/08/140-85388-A_3LX3Q36I6P/zxod6nr7zkovvsml6s628z44gdbc4exa5p/com_apple_MobileAsset_MacSoftwareUpdate.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/16/08/140-85388-A_3LX3Q36I6P/zxod6nr7zkovvsml6s628z44gdbc4exa5p/InstallAssistant.pkg",
+    "Size": 15655958320,
+    "Digest": "9b45bc4ef6f36decb1e7b41915956193d98d01df",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/16/08/140-85388-A_3LX3Q36I6P/zxod6nr7zkovvsml6s628z44gdbc4exa5p/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 53852
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/16/08/140-85388-A_3LX3Q36I6P/zxod6nr7zkovvsml6s628z44gdbc4exa5p/MajorOSInfo.pkg",
+    "Size": 1255162,
+    "Digest": "4147311b9a7000e203195db0352e7b384fd0743d",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/16/08/140-85388-A_3LX3Q36I6P/zxod6nr7zkovvsml6s628z44gdbc4exa5p/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/16/08/140-85388-A_3LX3Q36I6P/zxod6nr7zkovvsml6s628z44gdbc4exa5p/140-85388.English.dist"
+  }
+ },
+ "140-93587": {
+  "PostDate": "2026-08-24T22:49:27Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/37/33/140-93587-A_GRFFH93NOL/f944yaqo1cjhh2m0kxrl0zhcpg9yb9qphv/UpdateBrain.zip",
+    "Size": 4393914,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/37/33/140-93587-A_GRFFH93NOL/f944yaqo1cjhh2m0kxrl0zhcpg9yb9qphv/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/37/33/140-93587-A_GRFFH93NOL/f944yaqo1cjhh2m0kxrl0zhcpg9yb9qphv/InstallAssistant.pkg",
+    "Size": 18384624402,
+    "Digest": "9545b959cab5c536998c45f0fdd4b5d3832dc6f7",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/37/33/140-93587-A_GRFFH93NOL/f944yaqo1cjhh2m0kxrl0zhcpg9yb9qphv/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 63212
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/37/33/140-93587-A_GRFFH93NOL/f944yaqo1cjhh2m0kxrl0zhcpg9yb9qphv/com_apple_MobileAsset_MacSoftwareUpdate.plist",
+    "Size": 1518413,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/37/33/140-93587-A_GRFFH93NOL/f944yaqo1cjhh2m0kxrl0zhcpg9yb9qphv/com_apple_MobileAsset_MacSoftwareUpdate.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/37/33/140-93587-A_GRFFH93NOL/f944yaqo1cjhh2m0kxrl0zhcpg9yb9qphv/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/37/33/140-93587-A_GRFFH93NOL/f944yaqo1cjhh2m0kxrl0zhcpg9yb9qphv/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/37/33/140-93587-A_GRFFH93NOL/f944yaqo1cjhh2m0kxrl0zhcpg9yb9qphv/MajorOSInfo.pkg",
+    "Size": 1365800,
+    "Digest": "f431bf5117ee1cab76f4599f24618883d281170e",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/37/33/140-93587-A_GRFFH93NOL/f944yaqo1cjhh2m0kxrl0zhcpg9yb9qphv/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/37/33/140-93587-A_GRFFH93NOL/f944yaqo1cjhh2m0kxrl0zhcpg9yb9qphv/140-93587.English.dist"
+  }
+ },
+ "142-15488": {
+  "PostDate": "2026-09-14T17:13:11Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/01/05/142-15488-A_9XNIAXWVVL/5ajxcy8xk014o98zz1uut0zrlaj2nx91ln/MajorOSInfo.pkg",
+    "Size": 5011543,
+    "Digest": "d566b398e89e7175cab28e5f3022b0091925c875",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/01/05/142-15488-A_9XNIAXWVVL/5ajxcy8xk014o98zz1uut0zrlaj2nx91ln/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/01/05/142-15488-A_9XNIAXWVVL/5ajxcy8xk014o98zz1uut0zrlaj2nx91ln/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/01/05/142-15488-A_9XNIAXWVVL/5ajxcy8xk014o98zz1uut0zrlaj2nx91ln/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/01/05/142-15488-A_9XNIAXWVVL/5ajxcy8xk014o98zz1uut0zrlaj2nx91ln/InstallAssistant.pkg",
+    "Size": 18400314350,
+    "Digest": "d349196a226931596bfee58c323e4bb0fa7b8ae9",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/01/05/142-15488-A_9XNIAXWVVL/5ajxcy8xk014o98zz1uut0zrlaj2nx91ln/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 63248
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/01/05/142-15488-A_9XNIAXWVVL/5ajxcy8xk014o98zz1uut0zrlaj2nx91ln/com_apple_MobileAsset_MacSoftwareUpdate.plist",
+    "Size": 1589439,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/01/05/142-15488-A_9XNIAXWVVL/5ajxcy8xk014o98zz1uut0zrlaj2nx91ln/com_apple_MobileAsset_MacSoftwareUpdate.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/01/05/142-15488-A_9XNIAXWVVL/5ajxcy8xk014o98zz1uut0zrlaj2nx91ln/UpdateBrain.zip",
+    "Size": 7139063,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/01/05/142-15488-A_9XNIAXWVVL/5ajxcy8xk014o98zz1uut0zrlaj2nx91ln/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/01/05/142-15488-A_9XNIAXWVVL/5ajxcy8xk014o98zz1uut0zrlaj2nx91ln/142-15488.English.dist"
+  }
+ },
+ "142-16670": {
+  "PostDate": "2026-09-14T17:20:59Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/52/44/142-16670-A_C1NGFF0VNT/e1mno92ap4g9s6epq5bbee9a57b5tm983g/com_apple_MobileAsset_MacSoftwareUpdate.plist",
+    "Size": 1522180,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/52/44/142-16670-A_C1NGFF0VNT/e1mno92ap4g9s6epq5bbee9a57b5tm983g/com_apple_MobileAsset_MacSoftwareUpdate.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/52/44/142-16670-A_C1NGFF0VNT/e1mno92ap4g9s6epq5bbee9a57b5tm983g/MajorOSInfo.pkg",
+    "Size": 1365786,
+    "Digest": "65b04451472c6070d8d382c3a67c7f330e524955",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/52/44/142-16670-A_C1NGFF0VNT/e1mno92ap4g9s6epq5bbee9a57b5tm983g/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/52/44/142-16670-A_C1NGFF0VNT/e1mno92ap4g9s6epq5bbee9a57b5tm983g/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/52/44/142-16670-A_C1NGFF0VNT/e1mno92ap4g9s6epq5bbee9a57b5tm983g/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/52/44/142-16670-A_C1NGFF0VNT/e1mno92ap4g9s6epq5bbee9a57b5tm983g/InstallAssistant.pkg",
+    "Size": 18381960622,
+    "Digest": "e0e5dc569161ea7806bb783d12361671afefc106",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/52/44/142-16670-A_C1NGFF0VNT/e1mno92ap4g9s6epq5bbee9a57b5tm983g/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 63212
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/52/44/142-16670-A_C1NGFF0VNT/e1mno92ap4g9s6epq5bbee9a57b5tm983g/UpdateBrain.zip",
+    "Size": 4393946,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/52/44/142-16670-A_C1NGFF0VNT/e1mno92ap4g9s6epq5bbee9a57b5tm983g/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/52/44/142-16670-A_C1NGFF0VNT/e1mno92ap4g9s6epq5bbee9a57b5tm983g/142-16670.English.dist"
+  }
+ },
+ "142-16660": {
+  "PostDate": "2026-09-14T17:22:22Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/24/14/142-16660-A_CTI1XX4VYC/dwxnuxoud4401qcf8to49p8iq1ij987j1e/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/24/14/142-16660-A_CTI1XX4VYC/dwxnuxoud4401qcf8to49p8iq1ij987j1e/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/24/14/142-16660-A_CTI1XX4VYC/dwxnuxoud4401qcf8to49p8iq1ij987j1e/UpdateBrain.zip",
+    "Size": 4150587,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/24/14/142-16660-A_CTI1XX4VYC/dwxnuxoud4401qcf8to49p8iq1ij987j1e/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/24/14/142-16660-A_CTI1XX4VYC/dwxnuxoud4401qcf8to49p8iq1ij987j1e/InstallAssistant.pkg",
+    "Size": 15664077639,
+    "Digest": "50d5bfc012bfd9d8bf77683383353e5a65adc30a",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/24/14/142-16660-A_CTI1XX4VYC/dwxnuxoud4401qcf8to49p8iq1ij987j1e/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 53852
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/24/14/142-16660-A_CTI1XX4VYC/dwxnuxoud4401qcf8to49p8iq1ij987j1e/MajorOSInfo.pkg",
+    "Size": 1255153,
+    "Digest": "1c7ae2f8162c27b5ea12d809985ea6cc140af5eb",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/24/14/142-16660-A_CTI1XX4VYC/dwxnuxoud4401qcf8to49p8iq1ij987j1e/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/24/14/142-16660-A_CTI1XX4VYC/dwxnuxoud4401qcf8to49p8iq1ij987j1e/com_apple_MobileAsset_MacSoftwareUpdate.plist",
+    "Size": 1427684,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/24/14/142-16660-A_CTI1XX4VYC/dwxnuxoud4401qcf8to49p8iq1ij987j1e/com_apple_MobileAsset_MacSoftwareUpdate.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/24/14/142-16660-A_CTI1XX4VYC/dwxnuxoud4401qcf8to49p8iq1ij987j1e/142-16660.English.dist"
+  }
+ },
+ "142-27367": {
+  "PostDate": "2026-09-28T17:20:12Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/04/52/142-27367-A_W3GHHHB05E/4kfhtjlg2i1qcv0obh62hlfcambu6kv15n/MajorOSInfo.pkg",
+    "Size": 5011559,
+    "Digest": "989ab8005ab888e6864df80b717028af000bf8eb",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/04/52/142-27367-A_W3GHHHB05E/4kfhtjlg2i1qcv0obh62hlfcambu6kv15n/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/04/52/142-27367-A_W3GHHHB05E/4kfhtjlg2i1qcv0obh62hlfcambu6kv15n/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/04/52/142-27367-A_W3GHHHB05E/4kfhtjlg2i1qcv0obh62hlfcambu6kv15n/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/04/52/142-27367-A_W3GHHHB05E/4kfhtjlg2i1qcv0obh62hlfcambu6kv15n/UpdateBrain.zip",
+    "Size": 7139054,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/04/52/142-27367-A_W3GHHHB05E/4kfhtjlg2i1qcv0obh62hlfcambu6kv15n/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/04/52/142-27367-A_W3GHHHB05E/4kfhtjlg2i1qcv0obh62hlfcambu6kv15n/InstallAssistant.pkg",
+    "Size": 18386308006,
+    "Digest": "43d2f8d96bf72d1911f18e88c0a455a8edac277e",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/04/52/142-27367-A_W3GHHHB05E/4kfhtjlg2i1qcv0obh62hlfcambu6kv15n/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 63212
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/04/52/142-27367-A_W3GHHHB05E/4kfhtjlg2i1qcv0obh62hlfcambu6kv15n/com_apple_MobileAsset_MacSoftwareUpdate.plist",
+    "Size": 1589767,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/04/52/142-27367-A_W3GHHHB05E/4kfhtjlg2i1qcv0obh62hlfcambu6kv15n/com_apple_MobileAsset_MacSoftwareUpdate.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/04/52/142-27367-A_W3GHHHB05E/4kfhtjlg2i1qcv0obh62hlfcambu6kv15n/142-27367.English.dist"
+  }
+ },
+ "142-28081": {
+  "PostDate": "2026-09-28T17:27:06Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/51/17/142-28081-A_616Q67X32N/5atqz1miz61kmrim7fwkn7yi62xuzzcc0s/MajorOSInfo.pkg",
+    "Size": 1365800,
+    "Digest": "64e01f1b7ded5b19eb6e072b151fb56d4eecff6c",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/51/17/142-28081-A_616Q67X32N/5atqz1miz61kmrim7fwkn7yi62xuzzcc0s/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/51/17/142-28081-A_616Q67X32N/5atqz1miz61kmrim7fwkn7yi62xuzzcc0s/com_apple_MobileAsset_MacSoftwareUpdate.plist",
+    "Size": 1522278,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/51/17/142-28081-A_616Q67X32N/5atqz1miz61kmrim7fwkn7yi62xuzzcc0s/com_apple_MobileAsset_MacSoftwareUpdate.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/51/17/142-28081-A_616Q67X32N/5atqz1miz61kmrim7fwkn7yi62xuzzcc0s/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/51/17/142-28081-A_616Q67X32N/5atqz1miz61kmrim7fwkn7yi62xuzzcc0s/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/51/17/142-28081-A_616Q67X32N/5atqz1miz61kmrim7fwkn7yi62xuzzcc0s/InstallAssistant.pkg",
+    "Size": 18380974544,
+    "Digest": "b9162b38ba3143231e6c308e9c6d3c439a14714e",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/51/17/142-28081-A_616Q67X32N/5atqz1miz61kmrim7fwkn7yi62xuzzcc0s/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 63176
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/51/17/142-28081-A_616Q67X32N/5atqz1miz61kmrim7fwkn7yi62xuzzcc0s/UpdateBrain.zip",
+    "Size": 4393939,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/51/17/142-28081-A_616Q67X32N/5atqz1miz61kmrim7fwkn7yi62xuzzcc0s/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/51/17/142-28081-A_616Q67X32N/5atqz1miz61kmrim7fwkn7yi62xuzzcc0s/142-28081.English.dist"
+  }
+ },
+ "142-27431": {
+  "PostDate": "2026-09-28T17:27:52Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/07/04/142-27431-A_VX0FXASAKC/m7trj81qnvp94e9nzr06e7qi9lqey7cwmu/com_apple_MobileAsset_MacSoftwareUpdate.plist",
+    "Size": 1427972,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/07/04/142-27431-A_VX0FXASAKC/m7trj81qnvp94e9nzr06e7qi9lqey7cwmu/com_apple_MobileAsset_MacSoftwareUpdate.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/07/04/142-27431-A_VX0FXASAKC/m7trj81qnvp94e9nzr06e7qi9lqey7cwmu/InstallAssistant.pkg",
+    "Size": 15664523626,
+    "Digest": "5edb8d574af56ff56cffc27160d4c998166b5882",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/07/04/142-27431-A_VX0FXASAKC/m7trj81qnvp94e9nzr06e7qi9lqey7cwmu/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 53852
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/07/04/142-27431-A_VX0FXASAKC/m7trj81qnvp94e9nzr06e7qi9lqey7cwmu/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/07/04/142-27431-A_VX0FXASAKC/m7trj81qnvp94e9nzr06e7qi9lqey7cwmu/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/07/04/142-27431-A_VX0FXASAKC/m7trj81qnvp94e9nzr06e7qi9lqey7cwmu/UpdateBrain.zip",
+    "Size": 4150595,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/07/04/142-27431-A_VX0FXASAKC/m7trj81qnvp94e9nzr06e7qi9lqey7cwmu/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/07/04/142-27431-A_VX0FXASAKC/m7trj81qnvp94e9nzr06e7qi9lqey7cwmu/MajorOSInfo.pkg",
+    "Size": 1255107,
+    "Digest": "8662f55ebc337ac685c43214d6d26b88d38f5675",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/07/04/142-27431-A_VX0FXASAKC/m7trj81qnvp94e9nzr06e7qi9lqey7cwmu/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/07/04/142-27431-A_VX0FXASAKC/m7trj81qnvp94e9nzr06e7qi9lqey7cwmu/142-27431.English.dist"
+  }
+ },
+ "142-50013": {
+  "PostDate": "2026-10-26T18:03:30Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/31/10/142-50013-A_0GMSQ8FVZX/kpmee5466o6dmojjdqw34x6ckj6b332of6/UpdateBrain.zip",
+    "Size": 4148153,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/31/10/142-50013-A_0GMSQ8FVZX/kpmee5466o6dmojjdqw34x6ckj6b332of6/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/31/10/142-50013-A_0GMSQ8FVZX/kpmee5466o6dmojjdqw34x6ckj6b332of6/com_apple_MobileAsset_MacSoftwareUpdate.plist",
+    "Size": 1429464,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/31/10/142-50013-A_0GMSQ8FVZX/kpmee5466o6dmojjdqw34x6ckj6b332of6/com_apple_MobileAsset_MacSoftwareUpdate.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/31/10/142-50013-A_0GMSQ8FVZX/kpmee5466o6dmojjdqw34x6ckj6b332of6/MajorOSInfo.pkg",
+    "Size": 1255160,
+    "Digest": "54e137f00bc778bba8eb1fb48aa4dcd4cfa39c0d",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/31/10/142-50013-A_0GMSQ8FVZX/kpmee5466o6dmojjdqw34x6ckj6b332of6/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/31/10/142-50013-A_0GMSQ8FVZX/kpmee5466o6dmojjdqw34x6ckj6b332of6/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/31/10/142-50013-A_0GMSQ8FVZX/kpmee5466o6dmojjdqw34x6ckj6b332of6/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/31/10/142-50013-A_0GMSQ8FVZX/kpmee5466o6dmojjdqw34x6ckj6b332of6/InstallAssistant.pkg",
+    "Size": 15664531445,
+    "Digest": "0d53eb25856dfd5fa0322decb2eca0509dba1967",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/31/10/142-50013-A_0GMSQ8FVZX/kpmee5466o6dmojjdqw34x6ckj6b332of6/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 53852
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/31/10/142-50013-A_0GMSQ8FVZX/kpmee5466o6dmojjdqw34x6ckj6b332of6/142-50013.English.dist"
+  }
+ },
+ "142-50055": {
+  "PostDate": "2026-10-26T18:04:46Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/52/46/142-50055-A_O5SYDX5BLY/c72meffi1hj2eaf9fgtakkgwds73ujrr5u/UpdateBrain.zip",
+    "Size": 7140603,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/52/46/142-50055-A_O5SYDX5BLY/c72meffi1hj2eaf9fgtakkgwds73ujrr5u/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/52/46/142-50055-A_O5SYDX5BLY/c72meffi1hj2eaf9fgtakkgwds73ujrr5u/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/52/46/142-50055-A_O5SYDX5BLY/c72meffi1hj2eaf9fgtakkgwds73ujrr5u/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/52/46/142-50055-A_O5SYDX5BLY/c72meffi1hj2eaf9fgtakkgwds73ujrr5u/com_apple_MobileAsset_MacSoftwareUpdate.plist",
+    "Size": 1588347,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/52/46/142-50055-A_O5SYDX5BLY/c72meffi1hj2eaf9fgtakkgwds73ujrr5u/com_apple_MobileAsset_MacSoftwareUpdate.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/52/46/142-50055-A_O5SYDX5BLY/c72meffi1hj2eaf9fgtakkgwds73ujrr5u/MajorOSInfo.pkg",
+    "Size": 5011550,
+    "Digest": "de8eca1ecd29255e164d13873aa104bad671d12d",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/52/46/142-50055-A_O5SYDX5BLY/c72meffi1hj2eaf9fgtakkgwds73ujrr5u/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/52/46/142-50055-A_O5SYDX5BLY/c72meffi1hj2eaf9fgtakkgwds73ujrr5u/InstallAssistant.pkg",
+    "Size": 17807147403,
+    "Digest": "33d474b5f2819530c7c730f881cd1089b027b913",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/52/46/142-50055-A_O5SYDX5BLY/c72meffi1hj2eaf9fgtakkgwds73ujrr5u/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 61232
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/52/46/142-50055-A_O5SYDX5BLY/c72meffi1hj2eaf9fgtakkgwds73ujrr5u/142-50055.English.dist"
+  }
+ },
+ "142-50020": {
+  "PostDate": "2026-10-26T18:05:55Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/38/31/142-50020-A_7SHECS0ACF/ncy3h2j7nwse4aoz0rjot59fp0z9s4yf3o/InstallAssistant.pkg",
+    "Size": 18389893051,
+    "Digest": "c7df65215866c09a8739029c52dcf14a5b93865d",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/38/31/142-50020-A_7SHECS0ACF/ncy3h2j7nwse4aoz0rjot59fp0z9s4yf3o/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 63212
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/38/31/142-50020-A_7SHECS0ACF/ncy3h2j7nwse4aoz0rjot59fp0z9s4yf3o/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/38/31/142-50020-A_7SHECS0ACF/ncy3h2j7nwse4aoz0rjot59fp0z9s4yf3o/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/38/31/142-50020-A_7SHECS0ACF/ncy3h2j7nwse4aoz0rjot59fp0z9s4yf3o/UpdateBrain.zip",
+    "Size": 4393002,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/38/31/142-50020-A_7SHECS0ACF/ncy3h2j7nwse4aoz0rjot59fp0z9s4yf3o/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/38/31/142-50020-A_7SHECS0ACF/ncy3h2j7nwse4aoz0rjot59fp0z9s4yf3o/com_apple_MobileAsset_MacSoftwareUpdate.plist",
+    "Size": 1522857,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/38/31/142-50020-A_7SHECS0ACF/ncy3h2j7nwse4aoz0rjot59fp0z9s4yf3o/com_apple_MobileAsset_MacSoftwareUpdate.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/38/31/142-50020-A_7SHECS0ACF/ncy3h2j7nwse4aoz0rjot59fp0z9s4yf3o/MajorOSInfo.pkg",
+    "Size": 1365815,
+    "Digest": "9b2a8b10b4648a4e7bc290086dd3d924ee284ab5",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/38/31/142-50020-A_7SHECS0ACF/ncy3h2j7nwse4aoz0rjot59fp0z9s4yf3o/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/38/31/142-50020-A_7SHECS0ACF/ncy3h2j7nwse4aoz0rjot59fp0z9s4yf3o/142-50020.English.dist"
+  }
+ },
+ "142-52618": {
+  "PostDate": "2026-11-05T19:14:34Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/11/49/142-52618-A_3KJCAKDKAK/3ezbu5p177r2xvfphp803sduetahnw914q/InstallAssistant.pkg",
+    "Size": 15324592317,
+    "Digest": "5221db193fbf7021d1e41bf8876e7bf5146d8e6f",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/11/49/142-52618-A_3KJCAKDKAK/3ezbu5p177r2xvfphp803sduetahnw914q/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 52700
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/11/49/142-52618-A_3KJCAKDKAK/3ezbu5p177r2xvfphp803sduetahnw914q/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/11/49/142-52618-A_3KJCAKDKAK/3ezbu5p177r2xvfphp803sduetahnw914q/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/11/49/142-52618-A_3KJCAKDKAK/3ezbu5p177r2xvfphp803sduetahnw914q/MajorOSInfo.pkg",
+    "Size": 5011553,
+    "Digest": "2cfe919c0d34dc6fe7e1123548a051b074614252",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/11/49/142-52618-A_3KJCAKDKAK/3ezbu5p177r2xvfphp803sduetahnw914q/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/11/49/142-52618-A_3KJCAKDKAK/3ezbu5p177r2xvfphp803sduetahnw914q/UpdateBrain.zip",
+    "Size": 7165517,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/11/49/142-52618-A_3KJCAKDKAK/3ezbu5p177r2xvfphp803sduetahnw914q/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/11/49/142-52618-A_3KJCAKDKAK/3ezbu5p177r2xvfphp803sduetahnw914q/com_apple_MobileAsset_MacSoftwareUpdate.plist",
+    "Size": 140554,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/11/49/142-52618-A_3KJCAKDKAK/3ezbu5p177r2xvfphp803sduetahnw914q/com_apple_MobileAsset_MacSoftwareUpdate.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/11/49/142-52618-A_3KJCAKDKAK/3ezbu5p177r2xvfphp803sduetahnw914q/142-52618.English.dist"
+  }
+ },
+ "142-16607": {
+  "PostDate": "2026-11-05T19:15:37Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/26/50/142-16607-A_JXDI69BEGN/r45lva8qa0ox3v7bxlqs3yynpa538jdzxk/InstallAssistant.pkg",
+    "Size": 15324419237,
+    "Digest": "b483d789e610556b4444bff2a1b8cd47035ae6eb",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/26/50/142-16607-A_JXDI69BEGN/r45lva8qa0ox3v7bxlqs3yynpa538jdzxk/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 52700
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/26/50/142-16607-A_JXDI69BEGN/r45lva8qa0ox3v7bxlqs3yynpa538jdzxk/com_apple_MobileAsset_MacSoftwareUpdate.plist",
+    "Size": 70884,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/26/50/142-16607-A_JXDI69BEGN/r45lva8qa0ox3v7bxlqs3yynpa538jdzxk/com_apple_MobileAsset_MacSoftwareUpdate.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/26/50/142-16607-A_JXDI69BEGN/r45lva8qa0ox3v7bxlqs3yynpa538jdzxk/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/26/50/142-16607-A_JXDI69BEGN/r45lva8qa0ox3v7bxlqs3yynpa538jdzxk/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/26/50/142-16607-A_JXDI69BEGN/r45lva8qa0ox3v7bxlqs3yynpa538jdzxk/MajorOSInfo.pkg",
+    "Size": 5011539,
+    "Digest": "67b51b3c4d408eac9e7885718f02ff6da3023c37",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/26/50/142-16607-A_JXDI69BEGN/r45lva8qa0ox3v7bxlqs3yynpa538jdzxk/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/26/50/142-16607-A_JXDI69BEGN/r45lva8qa0ox3v7bxlqs3yynpa538jdzxk/UpdateBrain.zip",
+    "Size": 7140592,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/26/50/142-16607-A_JXDI69BEGN/r45lva8qa0ox3v7bxlqs3yynpa538jdzxk/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/26/50/142-16607-A_JXDI69BEGN/r45lva8qa0ox3v7bxlqs3yynpa538jdzxk/142-16607.English.dist"
+  }
+ },
+ "142-52990": {
+  "PostDate": "2026-11-09T18:18:15Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/57/06/142-52990-A_M5PDCSKEVA/zkg1s5t3ro2xe0lskvh7wyyc6cf37j4i4f/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/57/06/142-52990-A_M5PDCSKEVA/zkg1s5t3ro2xe0lskvh7wyyc6cf37j4i4f/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/57/06/142-52990-A_M5PDCSKEVA/zkg1s5t3ro2xe0lskvh7wyyc6cf37j4i4f/MajorOSInfo.pkg",
+    "Size": 5011544,
+    "Digest": "ea8b05ce2358bf1efe58e16ce0c4ba72557cb273",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/57/06/142-52990-A_M5PDCSKEVA/zkg1s5t3ro2xe0lskvh7wyyc6cf37j4i4f/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/57/06/142-52990-A_M5PDCSKEVA/zkg1s5t3ro2xe0lskvh7wyyc6cf37j4i4f/com_apple_MobileAsset_MacSoftwareUpdate.plist",
+    "Size": 1588903,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/57/06/142-52990-A_M5PDCSKEVA/zkg1s5t3ro2xe0lskvh7wyyc6cf37j4i4f/com_apple_MobileAsset_MacSoftwareUpdate.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/57/06/142-52990-A_M5PDCSKEVA/zkg1s5t3ro2xe0lskvh7wyyc6cf37j4i4f/InstallAssistant.pkg",
+    "Size": 17806604888,
+    "Digest": "702c76e089fbd2e7a81fe2617480c930569340d2",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/57/06/142-52990-A_M5PDCSKEVA/zkg1s5t3ro2xe0lskvh7wyyc6cf37j4i4f/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 61232
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/57/06/142-52990-A_M5PDCSKEVA/zkg1s5t3ro2xe0lskvh7wyyc6cf37j4i4f/UpdateBrain.zip",
+    "Size": 7140680,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/57/06/142-52990-A_M5PDCSKEVA/zkg1s5t3ro2xe0lskvh7wyyc6cf37j4i4f/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/57/06/142-52990-A_M5PDCSKEVA/zkg1s5t3ro2xe0lskvh7wyyc6cf37j4i4f/142-52990.English.dist"
+  }
+ },
+ "142-54833": {
+  "PostDate": "2026-11-09T18:20:41Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/28/20/142-54833-A_SWZQBABI1Q/yk2glso2kk2j63b18acc4p54k94x0o9c3k/com_apple_MobileAsset_MacSoftwareUpdate.plist",
+    "Size": 140510,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/28/20/142-54833-A_SWZQBABI1Q/yk2glso2kk2j63b18acc4p54k94x0o9c3k/com_apple_MobileAsset_MacSoftwareUpdate.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/28/20/142-54833-A_SWZQBABI1Q/yk2glso2kk2j63b18acc4p54k94x0o9c3k/MajorOSInfo.pkg",
+    "Size": 5011557,
+    "Digest": "3eb6f39e8607b214db96415aef24d4d1c495caff",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/28/20/142-54833-A_SWZQBABI1Q/yk2glso2kk2j63b18acc4p54k94x0o9c3k/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/28/20/142-54833-A_SWZQBABI1Q/yk2glso2kk2j63b18acc4p54k94x0o9c3k/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/28/20/142-54833-A_SWZQBABI1Q/yk2glso2kk2j63b18acc4p54k94x0o9c3k/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/28/20/142-54833-A_SWZQBABI1Q/yk2glso2kk2j63b18acc4p54k94x0o9c3k/InstallAssistant.pkg",
+    "Size": 15324585201,
+    "Digest": "c2e942c13364bc25fe17db18116a7f30a8066e05",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/28/20/142-54833-A_SWZQBABI1Q/yk2glso2kk2j63b18acc4p54k94x0o9c3k/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 52700
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/28/20/142-54833-A_SWZQBABI1Q/yk2glso2kk2j63b18acc4p54k94x0o9c3k/UpdateBrain.zip",
+    "Size": 7165373,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/28/20/142-54833-A_SWZQBABI1Q/yk2glso2kk2j63b18acc4p54k94x0o9c3k/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/28/20/142-54833-A_SWZQBABI1Q/yk2glso2kk2j63b18acc4p54k94x0o9c3k/142-54833.English.dist"
+  }
+ },
+ "142-54128": {
+  "PostDate": "2026-11-16T19:34:02Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/02/21/142-54128-A_OWMUBNYT6S/xlorkwl2msc8dgn34ayr8dk2jm8xka68z3/com_apple_MobileAsset_MacSoftwareUpdate.plist",
+    "Size": 1522665,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/02/21/142-54128-A_OWMUBNYT6S/xlorkwl2msc8dgn34ayr8dk2jm8xka68z3/com_apple_MobileAsset_MacSoftwareUpdate.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/02/21/142-54128-A_OWMUBNYT6S/xlorkwl2msc8dgn34ayr8dk2jm8xka68z3/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/02/21/142-54128-A_OWMUBNYT6S/xlorkwl2msc8dgn34ayr8dk2jm8xka68z3/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/02/21/142-54128-A_OWMUBNYT6S/xlorkwl2msc8dgn34ayr8dk2jm8xka68z3/MajorOSInfo.pkg",
+    "Size": 1365797,
+    "Digest": "640b2be6a05678eb77228abf8ac4f029de1f6956",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/02/21/142-54128-A_OWMUBNYT6S/xlorkwl2msc8dgn34ayr8dk2jm8xka68z3/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/02/21/142-54128-A_OWMUBNYT6S/xlorkwl2msc8dgn34ayr8dk2jm8xka68z3/UpdateBrain.zip",
+    "Size": 4392642,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/02/21/142-54128-A_OWMUBNYT6S/xlorkwl2msc8dgn34ayr8dk2jm8xka68z3/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/02/21/142-54128-A_OWMUBNYT6S/xlorkwl2msc8dgn34ayr8dk2jm8xka68z3/InstallAssistant.pkg",
+    "Size": 18388869343,
+    "Digest": "37f6e6b8bc3f4d718acc22631404e24b4fe8f8c2",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/02/21/142-54128-A_OWMUBNYT6S/xlorkwl2msc8dgn34ayr8dk2jm8xka68z3/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 63212
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/02/21/142-54128-A_OWMUBNYT6S/xlorkwl2msc8dgn34ayr8dk2jm8xka68z3/142-54128.English.dist"
+  }
+ },
+ "142-54123": {
+  "PostDate": "2026-11-16T19:32:30Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/35/30/142-54123-A_L1FDSOKH17/4v632s6ip8ranyhu7hc09akv6d5239x9tq/InstallAssistant.pkg",
+    "Size": 15667278673,
+    "Digest": "7d502ecd6d44cc6434f6d47ff235070554c1c612",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/35/30/142-54123-A_L1FDSOKH17/4v632s6ip8ranyhu7hc09akv6d5239x9tq/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 53888
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/35/30/142-54123-A_L1FDSOKH17/4v632s6ip8ranyhu7hc09akv6d5239x9tq/com_apple_MobileAsset_MacSoftwareUpdate.plist",
+    "Size": 1429676,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/35/30/142-54123-A_L1FDSOKH17/4v632s6ip8ranyhu7hc09akv6d5239x9tq/com_apple_MobileAsset_MacSoftwareUpdate.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/35/30/142-54123-A_L1FDSOKH17/4v632s6ip8ranyhu7hc09akv6d5239x9tq/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/35/30/142-54123-A_L1FDSOKH17/4v632s6ip8ranyhu7hc09akv6d5239x9tq/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/35/30/142-54123-A_L1FDSOKH17/4v632s6ip8ranyhu7hc09akv6d5239x9tq/MajorOSInfo.pkg",
+    "Size": 1255121,
+    "Digest": "12f2d2b5466e1191463c5c66383d8bcbd126a777",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/35/30/142-54123-A_L1FDSOKH17/4v632s6ip8ranyhu7hc09akv6d5239x9tq/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/35/30/142-54123-A_L1FDSOKH17/4v632s6ip8ranyhu7hc09akv6d5239x9tq/UpdateBrain.zip",
+    "Size": 4148458,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/35/30/142-54123-A_L1FDSOKH17/4v632s6ip8ranyhu7hc09akv6d5239x9tq/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/35/30/142-54123-A_L1FDSOKH17/4v632s6ip8ranyhu7hc09akv6d5239x9tq/142-54123.English.dist"
+  }
+ },
+ "142-81311": {
+  "PostDate": "2026-12-14T18:20:46Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/14/21/142-81311-A_95T7MUXHJI/cs1e1tighchvfvkr9nds7jeljkl08cf1e5/MajorOSInfo.pkg",
+    "Size": 5011655,
+    "Digest": "896734a0cd5f3abae7d3d65983f478b4816710cf",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/14/21/142-81311-A_95T7MUXHJI/cs1e1tighchvfvkr9nds7jeljkl08cf1e5/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/14/21/142-81311-A_95T7MUXHJI/cs1e1tighchvfvkr9nds7jeljkl08cf1e5/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/14/21/142-81311-A_95T7MUXHJI/cs1e1tighchvfvkr9nds7jeljkl08cf1e5/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/14/21/142-81311-A_95T7MUXHJI/cs1e1tighchvfvkr9nds7jeljkl08cf1e5/UpdateBrain.zip",
+    "Size": 7170840,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/14/21/142-81311-A_95T7MUXHJI/cs1e1tighchvfvkr9nds7jeljkl08cf1e5/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/14/21/142-81311-A_95T7MUXHJI/cs1e1tighchvfvkr9nds7jeljkl08cf1e5/InstallAssistant.pkg",
+    "Size": 18036135133,
+    "Digest": "d004012049e8465c53f32166fa4712c1fa8b5d47",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/14/21/142-81311-A_95T7MUXHJI/cs1e1tighchvfvkr9nds7jeljkl08cf1e5/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 62024
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/14/21/142-81311-A_95T7MUXHJI/cs1e1tighchvfvkr9nds7jeljkl08cf1e5/com_apple_MobileAsset_MacSoftwareUpdate.plist",
+    "Size": 1787497,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/14/21/142-81311-A_95T7MUXHJI/cs1e1tighchvfvkr9nds7jeljkl08cf1e5/com_apple_MobileAsset_MacSoftwareUpdate.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/14/21/142-81311-A_95T7MUXHJI/cs1e1tighchvfvkr9nds7jeljkl08cf1e5/142-81311.English.dist"
+  }
+ },
+ "142-74223": {
+  "PostDate": "2026-12-14T18:24:14Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/41/14/142-74223-A_H5G5MXYK6W/pda2h5x998ukm40i2pciefgiko6caf3llw/InstallAssistant.pkg",
+    "Size": 18391199226,
+    "Digest": "13c7d3da6ab7f7628d088bcb9eb3702bea408294",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/41/14/142-74223-A_H5G5MXYK6W/pda2h5x998ukm40i2pciefgiko6caf3llw/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 63212
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/41/14/142-74223-A_H5G5MXYK6W/pda2h5x998ukm40i2pciefgiko6caf3llw/com_apple_MobileAsset_MacSoftwareUpdate.plist",
+    "Size": 1522798,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/41/14/142-74223-A_H5G5MXYK6W/pda2h5x998ukm40i2pciefgiko6caf3llw/com_apple_MobileAsset_MacSoftwareUpdate.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/41/14/142-74223-A_H5G5MXYK6W/pda2h5x998ukm40i2pciefgiko6caf3llw/MajorOSInfo.pkg",
+    "Size": 1365766,
+    "Digest": "173dc1f87b2ddf07bf067cd59ef5bbbe38b9d31b",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/41/14/142-74223-A_H5G5MXYK6W/pda2h5x998ukm40i2pciefgiko6caf3llw/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/41/14/142-74223-A_H5G5MXYK6W/pda2h5x998ukm40i2pciefgiko6caf3llw/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/41/14/142-74223-A_H5G5MXYK6W/pda2h5x998ukm40i2pciefgiko6caf3llw/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/41/14/142-74223-A_H5G5MXYK6W/pda2h5x998ukm40i2pciefgiko6caf3llw/UpdateBrain.zip",
+    "Size": 4392910,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/41/14/142-74223-A_H5G5MXYK6W/pda2h5x998ukm40i2pciefgiko6caf3llw/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/41/14/142-74223-A_H5G5MXYK6W/pda2h5x998ukm40i2pciefgiko6caf3llw/142-74223.English.dist"
+  }
+ },
+ "142-73801": {
+  "PostDate": "2026-12-14T18:24:49Z",
+  "Packages": [
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/23/16/142-73801-A_0DHIZZEYHL/j965qb841nvd926ss308m4recrivzmfo6g/InstallAssistant.pkg",
+    "Size": 15654809255,
+    "Digest": "d02ea4817e8485199d8902c85a416ef50847cdcc",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/23/16/142-73801-A_0DHIZZEYHL/j965qb841nvd926ss308m4recrivzmfo6g/InstallAssistant.pkg.integrityDataV1",
+    "IntegrityDataSize": 53816
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/23/16/142-73801-A_0DHIZZEYHL/j965qb841nvd926ss308m4recrivzmfo6g/MajorOSInfo.pkg",
+    "Size": 1255214,
+    "Digest": "ddabaa0ee6dcf74f48ed488bbde696561051bd23",
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/23/16/142-73801-A_0DHIZZEYHL/j965qb841nvd926ss308m4recrivzmfo6g/MajorOSInfo.pkg.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/23/16/142-73801-A_0DHIZZEYHL/j965qb841nvd926ss308m4recrivzmfo6g/InstallInfo.plist",
+    "Size": 181,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/23/16/142-73801-A_0DHIZZEYHL/j965qb841nvd926ss308m4recrivzmfo6g/InstallInfo.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/23/16/142-73801-A_0DHIZZEYHL/j965qb841nvd926ss308m4recrivzmfo6g/com_apple_MobileAsset_MacSoftwareUpdate.plist",
+    "Size": 1429280,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/23/16/142-73801-A_0DHIZZEYHL/j965qb841nvd926ss308m4recrivzmfo6g/com_apple_MobileAsset_MacSoftwareUpdate.plist.integrityDataV1",
+    "IntegrityDataSize": 104
+   },
+   {
+    "URL": "https://swcdn.apple.com/content/downloads/23/16/142-73801-A_0DHIZZEYHL/j965qb841nvd926ss308m4recrivzmfo6g/UpdateBrain.zip",
+    "Size": 4128709,
+    "IntegrityDataURL": "https://swcdn.apple.com/content/downloads/23/16/142-73801-A_0DHIZZEYHL/j965qb841nvd926ss308m4recrivzmfo6g/UpdateBrain.zip.integrityDataV1",
+    "IntegrityDataSize": 104
+   }
+  ],
+  "Distributions": {
+   "English": "https://swdist.apple.com/content/downloads/23/16/142-73801-A_0DHIZZEYHL/j965qb841nvd926ss308m4recrivzmfo6g/142-73801.English.dist"
+  }
+ }
+}
