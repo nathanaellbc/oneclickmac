@@ -1,0 +1,33 @@
+appId: com.nathanaellbc.oneclickmac
+productName: oneclickmac
+copyright: oneclickmac, a continuation of 1401 by NullMoth Systems
+directories:
+  buildResources: build
+files:
+  - '!**/.vscode/*'
+  - '!src/*'
+  - '!test/*'
+  - '!docs/*'
+  - '!mockups/*'
+  - '!resources/*'
+  - '!electron.vite.config.{js,ts,mjs,cjs}'
+  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,vitest.config.ts,CHANGELOG.md,README.md}'
+  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+extraResources:
+  - from: resources/vendor
+    to: vendor
+  - from: resources/fonts
+    to: fonts
+  - from: resources/scripts
+    to: scripts
+win:
+  executableName: oneclickmac
+  requestedExecutionLevel: requireAdministrator
+  target: nsis
+nsis:
+  artifactName: ${name}-${version}-setup.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+npmRebuild: false
