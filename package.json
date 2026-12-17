@@ -1,6 +1,6 @@
 {
   "name": "oneclickmac",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Install macOS on a PC from one Windows app. A continuation of 1401.",
   "main": "./out/main/index.js",
   "author": "nathanaellbc",

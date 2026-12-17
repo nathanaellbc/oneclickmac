@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useApp } from '../components/context'
 import { Confirm } from '../components/Confirm'
+import { VERSION } from '../../../shared/version'
 import { Icon } from '../components/Icon'
 import type { Settings } from '../../../shared/types'
 
@@ -51,7 +52,7 @@ export function SettingsSide(): React.JSX.Element {
     <>
       <div className="side-h"><h2>About</h2></div>
       <ul className="list">
-        <li className="card sq"><span className="ix sq"><Icon name="screen" style={{ width: 15 }} /></span><span className="t"><b>oneclickmac 0.2</b><span>Phase 2: makes room, downloads macOS, writes the stick. Every change is shown and confirmed first.</span></span></li>
+        <li className="card sq"><span className="ix sq"><Icon name="screen" style={{ width: 15 }} /></span><span className="t"><b>oneclickmac {VERSION}</b><span>Makes room, downloads macOS, writes the stick. Every change is shown and confirmed first.</span></span></li>
         <li className="card sq"><span className="ix sq"><Icon name="chip" style={{ width: 15 }} /></span><span className="t"><b>1401 engine 2.6.3</b><span>Hardware scan and EFI builder</span></span></li>
       </ul>
       <p className="credit">Built on <a href="https://github.com/nullmoth/1401" target="_blank" rel="noreferrer">1401</a> by NullMoth.</p>
