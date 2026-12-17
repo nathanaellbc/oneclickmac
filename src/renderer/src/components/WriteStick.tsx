@@ -18,7 +18,9 @@ export function WriteStickSheet(p: { backupId?: string; onClose(): void }): Reac
   // Until the user picks, a working backup wins over a fresh build (the list may still be loading).
   const [picked, setSource] = useState<'backup' | 'fresh' | null>(p.backupId ? 'backup' : null)
   const source: 'backup' | 'fresh' = picked ?? (backups.length ? 'backup' : 'fresh')
-  const backupId = p.backupId ?? backups[0]?.id
+  // Your own working EFI first; a backup of a fresh build isn't known to start macOS yet.
+  const [chosen, setChosen] = useState<string | undefined>(p.backupId)
+  const backupId = chosen ?? (backups.find((x) => !x.fresh) ?? backups[0])?.id
   useEffect(() => {
     api.usbDisks().then((l) => { setDisks(l); const ok = l.filter((d) => !d.why.length); setNum((n) => n ?? (ok.length === 1 ? ok[0].number : null)) }, (e) => { toast(e?.reason ?? String(e)); p.onClose() })
   }, [api]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -43,8 +45,15 @@ export function WriteStickSheet(p: { backupId?: string; onClose(): void }): Reac
       <div className="pick" role="radiogroup" aria-label="What goes on the stick">
         <button className="choice sq" role="radio" aria-checked={source === 'backup'} aria-disabled={!backups.length || undefined} onClick={() => { if (backups.length) setSource('backup') }}>
           <b><Icon name="backup" />Your working EFI{b ? `: ${b.label}` : ''}</b>
-          <span>{backups.length ? 'Copied file for file, then read back. Recommended: it already starts macOS on this PC.' : 'No backup yet.'}</span>
+          <span>{!backups.length ? 'No backup yet.' : b?.fresh ? 'A backup of an earlier fresh build: not yet known to start macOS on this PC.' : 'Copied file for file, then read back. Recommended: it already starts macOS on this PC.'}</span>
         </button>
+        {backups.length > 1 && source === 'backup' ? (
+          <label className="small">Backup to write{' '}
+            <select aria-label="Backup to write" value={backupId} onChange={(e) => setChosen(e.target.value)}>
+              {backups.map((x) => <option key={x.id} value={x.id}>{x.label}{x.fresh ? ' (fresh build)' : ''}</option>)}
+            </select>
+          </label>
+        ) : null}
         <button className="choice sq" role="radio" aria-checked={source === 'fresh'} onClick={() => setSource('fresh')}>
           <b><Icon name="chip" />A fresh build from 1401</b>
           <span>Built for this PC’s scan, with macOS recovery downloaded from Apple. Needs the internet.</span>

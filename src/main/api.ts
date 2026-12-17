@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { join } from 'path'
-import { API_METHODS } from '../shared/types'
+import { API_METHODS, type JobKind } from '../shared/types'
 import { appError, wrap } from '../shared/envelope'
 import { execFile } from 'child_process'
 import { engineConfig, usbList } from './engine'
@@ -19,7 +19,13 @@ import { statfsSync } from 'fs'
 const resources = (): string => (app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'resources'))
 
 /** Every ipcMain.handle lives here; the work itself is in service.ts. */
+let busy: () => JobKind | null = () => null
+/** The kind of change running now, for the window's close guard. */
+export const busyJob = (): JobKind | null => busy()
+
 export function registerIpc(appUrl: string): void {
+  let jobsRef: Jobs | null = null
+  busy = () => jobsRef?.busy() ?? null
   const svc: Service = makeService({
     engine: engineConfig(resources()),
     data: dataDir,
@@ -33,7 +39,7 @@ export function registerIpc(appUrl: string): void {
     },
     open: async (p) => { const err = await shell.openPath(p); if (err) throw new Error(err) },
     driveRoot: (l) => `${l}:\\`,
-    jobs: new Jobs((e) => { for (const w of BrowserWindow.getAllWindows()) if (isAppUrl(w.webContents.getURL(), appUrl)) w.webContents.send('ocm:job', e) }),
+    jobs: (jobsRef = new Jobs((e) => { for (const w of BrowserWindow.getAllWindows()) if (isAppUrl(w.webContents.getURL(), appUrl)) w.webContents.send('ocm:job', e) })),
     isAdmin,
     ps: runPowerShellScript,
     getRange: httpRange,

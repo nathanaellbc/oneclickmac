@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { Jobs } from '../../src/main/jobs'
+import { Jobs, closeWarning } from '../../src/main/jobs'
 import { encodeCommand, runPowerShellScript, wrapScript } from '../../src/main/pswrite'
 import type { JobEvent } from '../../src/shared/types'
 
@@ -60,4 +60,11 @@ describe('PowerShell for changes', () => {
     expect(lines).toEqual(['one', 'two'])
     await expect(runPowerShellScript("Write-Output 'a'; throw 'Disk 3 changed. Nothing was changed.'")).rejects.toMatchObject({ reason: 'Disk 3 changed. Nothing was changed.' })
   }, 20_000)
+})
+
+describe('closing the window during a job', () => {
+  test('refused while a disk, stick or clean-up job runs; allowed otherwise', () => {
+    for (const k of ['disk', 'stick', 'cleanup'] as const) expect(closeWarning(k)).toMatch(/Don’t close oneclickmac/)
+    for (const k of [null, 'download', 'backup', 'restart'] as const) expect(closeWarning(k)).toBeNull()
+  })
 })

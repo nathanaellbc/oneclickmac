@@ -1,3 +1,4 @@
+import { readdirSync } from 'fs'
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { dirname, join } from 'path'
@@ -7,6 +8,7 @@ import { makeService, type ServiceDeps } from '../../src/main/service'
 import { parseDisks } from '../../src/main/disks'
 import * as plist from 'plist'
 import { CATALOG_URL } from '../../src/main/catalog'
+import { makeBackup } from '../../src/main/backups'
 import { Jobs } from '../../src/main/jobs'
 import { makeChunklist } from '../../src/main/chunklist'
 import { createHash } from 'crypto'
@@ -365,6 +367,47 @@ describe('writing the stick', () => {
     await expect(svc.writeStick({ ...pick, source: 'backup', backupId: await backupId(svc) })).rejects.toMatchObject({ reason: expect.stringMatching(/BaseSystem\.dmg/) })
     expect(scripts).toEqual([])
   })
+
+  test('a backup that lives on the stick being erased is refused before erasing', async () => {
+    const probe = sw()
+    const L = probe.backup[0].toUpperCase()
+    const ds = structuredClone(disks)
+    ds.find((d) => d.number === 2)!.partitions[0].letter = L
+    const { svc, scripts, backup } = sw({ readDisks: async () => structuredClone(ds) })
+    expect(backup[0].toUpperCase()).toBe(L)
+    await expect(svc.writeStick({ ...pick, source: 'backup', backupId: await backupId(svc) })).rejects.toMatchObject({ reason: expect.stringMatching(/on the stick you’re about to erase/) })
+    expect(scripts).toEqual([])
+  })
+
+  test('restoring a backup oneclickmac made itself (with manifest.sha256) verifies clean', async () => {
+    const { svc, stickRoot, backup, data } = sw()
+    const own = join(data, 'backups', '2026-12-17-stick')
+    await makeBackup(backup, own)
+    writeFileSync(join(data, 'settings.json'), JSON.stringify({ backupSources: [] }))
+    const list = await svc.backups()
+    const b = list.find((x) => x.path === own)!
+    const st = await svc.writeStick({ ...pick, source: 'backup', backupId: b.id })
+    expect(st.match?.mismatched).toEqual([])
+    expect(existsSync(join(stickRoot, 'manifest.sha256'))).toBe(false)
+  })
+
+  test('a fresh build goes to the picked stick even when another 1401 stick is plugged in first', async () => {
+    const ds = structuredClone(disks)
+    const other = ds.find((d) => d.number === 1)!
+    Object.assign(other.partitions[0], { kind: 'fat32', label: '1401', letter: 'E' })
+    const otherRoot = tree({ 'keep.txt': 'mine' })
+    const base = sw()
+    const { svc, stickRoot, data } = sw({ readDisks: async () => structuredClone(ds), driveRoot: (l) => (l === 'D' ? base.stickRoot : l === 'E' ? otherRoot : '') })
+    void stickRoot
+    writeFileSync(join(data, 'settings.json'), JSON.stringify({ verbose: true, pickerTimeout: 5, backupSources: [] }))
+    const scan = tree({ 'Report.json': '{}', 'ACPI/x': '' })
+    mkdirSync(join(data, 'scan'), { recursive: true })
+    writeFileSync(join(data, 'scan', 'last.json'), JSON.stringify({ scan: { at: 'x', reportPath: join(scan, 'Report.json'), acpiDir: join(scan, 'ACPI'), cards: [], rows: [], notices: [], smbios: '', darwinChosen: 24 }, plans: {} }))
+    process.env.FAKE_STICK_ROOT = base.stickRoot
+    try { await svc.writeStick({ ...pick, source: 'fresh' }) } finally { delete process.env.FAKE_STICK_ROOT }
+    expect(readdirSync(otherRoot)).toEqual(['keep.txt'])
+    expect(existsSync(join(base.stickRoot, 'mac-install.sh'))).toBe(true)
+  }, 20_000)
 
   test('a fresh build: 1401 builds and writes, then the settings go into the stick’s config.plist and it is backed up', async () => {
     const { svc, stickRoot, data } = sw()

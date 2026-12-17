@@ -1,4 +1,4 @@
-import { BrowserWindow, ipcMain, screen, shell, type BrowserWindowConstructorOptions } from 'electron'
+import { BrowserWindow, dialog, ipcMain, screen, shell, type BrowserWindowConstructorOptions } from 'electron'
 
 export const WINDOW = { width: 1400, height: 920 } as const
 
@@ -34,7 +34,7 @@ export function fitZoom(workArea: { width: number; height: number }): number {
   return Math.min(1, workArea.width / WINDOW.width, workArea.height / WINDOW.height)
 }
 
-export function createWindow(preload: string, appUrl: string, load: (w: BrowserWindow) => void): BrowserWindow {
+export function createWindow(preload: string, appUrl: string, load: (w: BrowserWindow) => void, closeGuard: () => string | null = () => null): BrowserWindow {
   const zoom = fitZoom(screen.getPrimaryDisplay().workAreaSize)
   const o = windowOptions(preload)
   const win = new BrowserWindow({ ...o, width: Math.floor(WINDOW.width * zoom), height: Math.floor(WINDOW.height * zoom) })
@@ -51,6 +51,13 @@ export function createWindow(preload: string, appUrl: string, load: (w: BrowserW
   const own = (e: Electron.IpcMainEvent): boolean => isAppUrl(e.senderFrame?.url ?? '', appUrl)
   ipcMain.on('win:minimize', (e) => { if (own(e)) win.minimize() })
   ipcMain.on('win:close', (e) => { if (own(e)) win.close() })
+  // A disk or stick change must not be cut off halfway by closing the window (Alt+F4 or the title bar).
+  win.on('close', (e) => {
+    const why = closeGuard()
+    if (!why) return
+    e.preventDefault()
+    void dialog.showMessageBox(win, { type: 'warning', message: why, buttons: ['OK'] })
+  })
   load(win)
   return win
 }

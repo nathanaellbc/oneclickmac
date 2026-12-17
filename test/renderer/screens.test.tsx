@@ -313,3 +313,17 @@ describe('phase 2: when a change stops', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
+
+describe('review fixes: which backup the sheet uses', () => {
+  test('your own backup is preferred over a newer fresh-build backup, and can be changed', async () => {
+    const own = { id: 'own', path: 'F:\\kit\\stick', label: 'Working EFI, Sequoia', createdAt: '2026-12-01T00:00:00Z', files: 185, bytes: 1e9 }
+    const fresh = { id: 'fresh', path: 'C:\\x\\backups\\2026-12-17-fresh-darwin24', label: '2026-12-17-fresh-darwin24', createdAt: '2026-12-17T00:00:00Z', files: 180, bytes: 1e9, fresh: true }
+    const { user, open } = setup({ backups: async () => [fresh, own] })
+    await open(/USB stick/)
+    await user.click(await screen.findByRole('button', { name: /Erase and rewrite/ }))
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByRole('radio', { name: /Your working EFI: Working EFI, Sequoia/ })).toHaveAttribute('aria-checked', 'true')
+    await user.selectOptions(within(dialog).getByLabelText('Backup to write'), 'fresh')
+    expect(within(dialog).getByRole('radio', { name: /2026-12-17-fresh-darwin24/ })).toBeInTheDocument()
+  })
+})

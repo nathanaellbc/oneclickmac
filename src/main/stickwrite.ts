@@ -12,6 +12,9 @@ const PART_CAP = 16 * G // Windows formats FAT32 only up to 32 GB; EFI and recov
 export const STICK_LABEL = '1401'
 const q = (s: unknown): string => `'${String(s ?? '').replace(/'/g, "''")}'`
 
+/** The size of the one FAT32 partition oneclickmac makes on a stick of this size. */
+export const stickPartBytes = (size: number): number => Math.min(size - 64 * M, PART_CAP)
+
 /** Every reason this disk must not be erased, in words; empty when it may be. 1401's rules, unchanged. */
 export function whyNotStick(d: UsbDisk): string[] {
   const why: string[] = []
@@ -28,9 +31,10 @@ export function whyNotStick(d: UsbDisk): string[] {
 /** The stick the user picked, by what it is rather than its number (Windows renumbers USB disks). */
 export function refind(disks: UsbDisk[], want: { uid?: string | null; size: number; model: string }): UsbDisk | null {
   const uid = (want.uid ?? '').trim()
+  // A known id must match: falling back to size and model could take another stick of the same make (the user's own).
   if (uid) {
     const hit = disks.filter((d) => (d.UniqueId ?? '').trim() === uid)
-    if (hit.length === 1) return hit[0]
+    return hit.length === 1 ? hit[0] : null
   }
   const hit = disks.filter((d) => d.BusType === 'USB' && d.Size === want.size && d.FriendlyName.trim() === want.model.trim())
   return hit.length === 1 ? hit[0] : null
@@ -43,7 +47,8 @@ export function refind(disks: UsbDisk[], want: { uid?: string | null; size: numb
 export function formatStickScript(d: UsbDisk): string {
   const why = whyNotStick(d)
   if (why.length) throw appError(`That disk can’t be erased: ${why.join('; ')}.`)
-  const n = d.Number, size = Math.min(d.Size - 64 * M, PART_CAP)
+  const n = d.Number, size = stickPartBytes(d.Size)
+  const uid = (d.UniqueId ?? '').trim()
   return `$d = Get-Disk -Number ${n} -ErrorAction SilentlyContinue
 if (-not $d) { throw 'Disk ${n} is not attached any more (Windows renumbered the stick). Nothing was erased. Check again and pick the stick again.' }
 $sn = ${q((d.SerialNumber ?? '').trim())}
@@ -53,7 +58,8 @@ if (-not $same) {
   $named = @(Get-Disk | Where-Object { $sn -and (($_.SerialNumber + '').Trim() -eq $sn) })
   $same = ($twins.Count -eq 1 -and $twins[0].Number -eq ${n} -and $named.Count -eq 0)
 }
-if (-not $same -or $d.Size -ne ${d.Size} -or $d.FriendlyName -ne ${q(d.FriendlyName)} -or $d.BusType -ne 'USB' -or $d.IsBoot -or $d.IsSystem) {
+${uid ? `if ($d.UniqueId -ne ${q(uid)}) { throw 'Disk ${n} is not the USB stick you picked any more (its id changed). Nothing was erased.' }
+` : ''}if (-not $same -or $d.Size -ne ${d.Size} -or $d.FriendlyName -ne ${q(d.FriendlyName)} -or $d.BusType -ne 'USB' -or $d.IsBoot -or $d.IsSystem) {
   throw 'Disk ${n} is not the USB stick you picked any more. Nothing was erased.'
 }
 Write-Output 'STEP Erasing ${d.FriendlyName.replace(/'/g, "''")}'

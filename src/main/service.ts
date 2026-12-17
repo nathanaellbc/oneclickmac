@@ -8,7 +8,7 @@ import { appError, type AppError } from '../shared/envelope'
 import { loadCatalog } from './catalog'
 import { findSpace, makePlan } from './plan'
 import { guide, parseLine, plan as enginePlan, planResult, runEngine, scan as engineScan, type EngineConfig, type PlanResult } from './engine'
-import { formatStickScript, refind, usbWriteArgs, whyNotStick, type UsbDisk } from './stickwrite'
+import { formatStickScript, refind, stickPartBytes, usbWriteArgs, whyNotStick, type UsbDisk } from './stickwrite'
 import { applyEfiSettings } from './efisettings'
 import { listVersions } from './versions'
 import { describeEfi, hardwareRows } from './efiinfo'
@@ -96,7 +96,9 @@ export function makeService(d: ServiceDeps): Service {
 
   const settings = (): Settings => loadSettings(settingsFile())
   const sources = (): string[] => settings().backupSources
-  const backups = async (): Promise<Backup[]> => (await listBackups([...sources(), ...ownBackups(d.data('backups'))])).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const backups = async (): Promise<Backup[]> => (await listBackups([...sources(), ...ownBackups(d.data('backups'))]))
+    .map((b) => (resolve(b.path).toLowerCase().startsWith(resolve(d.data('backups')).toLowerCase()) && /-fresh-/i.test(b.path) ? { ...b, fresh: true } : b))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   /** The NullMoth driver package and the 1401 Mac app, vendored next to the engine. */
   const nullmoth = (prefix: string): string | undefined => {
     const dir = join(d.engine.cwd, '..', '..', 'NullMoth')
@@ -291,7 +293,7 @@ export function makeService(d: ServiceDeps): Service {
       }))
     },
     writeStick(o) {
-      return d.jobs.run('stick', async (say) => {
+      return d.jobs.run('stick', async (say, signal) => {
         await requireAdmin(d.isAdmin)
         if (String(o.word ?? '').trim() !== 'ERASE') throw appError('Type ERASE to confirm. Nothing was erased.')
         const disk = refind(await d.usbList(), { uid: o.uid, size: o.sizeBytes, model: o.model })
@@ -304,11 +306,16 @@ export function makeService(d: ServiceDeps): Service {
           if (!b) throw appError('That backup folder is gone. Nothing was erased.')
           const missing = REQUIRED.filter((r) => !existsSync(join(b.path, r)))
           if (missing.length) throw appError(`That backup can’t start the installer: it has no ${missing.join(', ')}. Nothing was erased.`)
+          const onStick = (await freshDisks()).find((x) => x.number === disk.Number)?.partitions.flatMap((p) => (p.letter ? [p.letter.toUpperCase()] : [])) ?? []
+          const bl = /^([A-Za-z]):/.exec(b.path)?.[1]?.toUpperCase()
+          if (bl && onStick.includes(bl)) throw appError(`That backup is on the stick you’re about to erase (${bl}:). Copy it to the PC first (EFI backups › Back up the stick now), then restore from the copy. Nothing was erased.`)
+          if (b.bytes > stickPartBytes(disk.Size) - 16 * 1024 ** 2) throw appError(`That backup (${gb(b.bytes)}) doesn’t fit on this stick (${gb(stickPartBytes(disk.Size))} usable). Nothing was erased.`)
           const out = await d.ps(formatStickScript(disk), (l) => relay(l, say))
           const letter = /^LETTER=([A-Za-z])/m.exec(out)?.[1]?.toUpperCase()
           if (!letter) throw appError('The stick was erased, but Windows gave it no drive letter. Unplug it, plug it in again, and restore again.')
           root = d.driveRoot(letter)
           const files = walkFiles(b.path).filter((f) => f !== MANIFEST)
+          if (!files.length) throw appError('The backup folder is empty now, so nothing could be copied. The stick is erased; restore again from another backup.')
           say('step', `Copying ${files.length} files from ${b.label}`)
           files.forEach((f, i) => {
             mkdirSync(dirname(join(root, f)), { recursive: true })
@@ -324,7 +331,7 @@ export function makeService(d: ServiceDeps): Service {
           if (!last) throw appError('Scan this PC first. The fresh build comes from the scan. Nothing was erased.')
           const out = d.data('build', stamp())
           say('step', 'Building the EFI for this PC with 1401')
-          const r = await runEngine(d.engine, ['-m', 'p1401', 'build', last.scan.reportPath, last.scan.acpiDir, out, '--macos', String(o.darwin), '--json'])
+          const r = await runEngine(d.engine, ['-m', 'p1401', 'build', last.scan.reportPath, last.scan.acpiDir, out, '--macos', String(o.darwin), '--json'], undefined, 0, signal)
           const j = r.out.indexOf('{') >= 0 ? (() => { try { return JSON.parse(r.out.slice(r.out.indexOf('{'))) } catch { return null } })() : null
           const built = planResult(j, r.code, r.out)
           if (!('ok' in built)) throw appError(`1401 couldn’t build the EFI: ${built.reason} Nothing was erased.`, 'engine', built.where)
@@ -336,11 +343,13 @@ export function makeService(d: ServiceDeps): Service {
             else if (p.kind === 'STEP') say('step', p.text)
             else if (p.kind === 'OK') say('ok', p.text)
             else if (p.kind === 'TEXT' && l.trim()) say('text', l)
-          })
+          }, 0, signal)
           if (w.code !== 0) { const e = planResult(null, w.code, w.out) as AppError; throw appError(e.reason, 'engine', e.where) }
-          const s = findStick(await freshDisks())
-          if (!s) throw appError('1401 wrote the stick, but Windows doesn’t show a drive named 1401 now. Unplug it, plug it in again and check.')
-          root = d.driveRoot(s.letter)
+          // The stick just written, found again by its id: never another stick named 1401 (the user's own may be plugged in).
+          const again = refind(await d.usbList(), { uid: o.uid, size: o.sizeBytes, model: o.model })
+          const part = again ? (await freshDisks()).find((x) => x.number === again.Number)?.partitions.find((p) => p.kind === 'fat32' && p.letter && p.label?.toUpperCase() === '1401') : undefined
+          if (!part?.letter) throw appError('1401 wrote the stick, but Windows doesn’t show its 1401 drive now. Unplug it, plug it in again and check.')
+          root = d.driveRoot(part.letter)
           const cfg = join(root, 'EFI', 'OC', 'config.plist')
           const st = settings()
           if (existsSync(cfg) && applyEfiSettings(cfg, st)) say('ok', `Settings written: verbose boot ${st.verbose ? 'on' : 'off'}, menu wait ${st.pickerTimeout} s`)

@@ -4,7 +4,7 @@ import { createHash } from 'crypto'
 import { join } from 'path'
 import { describe, expect, test } from 'vitest'
 import * as plist from 'plist'
-import { formatStickScript, usbWriteArgs, refind, type UsbDisk } from '../../src/main/stickwrite'
+import { formatStickScript, usbWriteArgs, refind, stickPartBytes, type UsbDisk } from '../../src/main/stickwrite'
 import { applyEfiSettings } from '../../src/main/efisettings'
 import { makeBackup } from '../../src/main/backups'
 
@@ -40,8 +40,9 @@ describe('finding the stick again', () => {
   test('by its id, else by size and model when that names exactly one', () => {
     expect(refind([stick], { uid: stick.UniqueId, size: stick.Size, model: stick.FriendlyName })?.Number).toBe(2)
     const moved = { ...stick, Number: 3, UniqueId: 'other' }
-    expect(refind([moved], { uid: 'gone', size: stick.Size, model: stick.FriendlyName })?.Number).toBe(3)
-    expect(refind([moved, { ...moved, Number: 4 }], { uid: 'gone', size: stick.Size, model: stick.FriendlyName })).toBeNull()
+    expect(refind([moved], { uid: 'gone', size: stick.Size, model: stick.FriendlyName })).toBeNull()
+    expect(refind([moved], { uid: '', size: stick.Size, model: stick.FriendlyName })?.Number).toBe(3)
+    expect(refind([moved, { ...moved, Number: 4 }], { uid: '', size: stick.Size, model: stick.FriendlyName })).toBeNull()
   })
 })
 
@@ -122,5 +123,34 @@ describe('the Recovery script', () => {
   test('only ever erases the partition named MACOS', () => {
     expect(sh.match(/diskutil erase\w*/g)).toEqual(['diskutil eraseVolume'])
     expect(sh).toContain('MAC=$(part_id MACOS)')
+  })
+})
+
+describe('review fixes: the right stick, and room on it', () => {
+  test('a known id must match exactly, in refind and in the erase script', () => {
+    const other = { ...stick, Number: 3, UniqueId: 'USBSTOR\\OTHER', SerialNumber: '' }
+    expect(refind([other], { uid: stick.UniqueId, size: stick.Size, model: stick.FriendlyName })).toBeNull()
+    expect(refind([other], { uid: '', size: stick.Size, model: stick.FriendlyName })?.Number).toBe(3)
+    const s = formatStickScript(stick)
+    expect(s.indexOf("$d.UniqueId -ne 'USBSTOR\\DISK&VEN_SANDISK'")).toBeGreaterThan(0)
+    expect(s.indexOf('$d.UniqueId -ne')).toBeLessThan(s.indexOf('Clear-Disk'))
+  })
+  test('the partition size a backup must fit in', () => {
+    expect(stickPartBytes(stick.Size)).toBe(stick.Size - 64 * M)
+    expect(stickPartBytes(64 * G)).toBe(16 * G)
+  })
+})
+
+describe('the Recovery script picks partitions by exact name, on the INSTALL disk', () => {
+  const sh = readFileSync('resources/scripts/mac-install.sh', 'utf8')
+  test('names come from diskutil info, not a grep of diskutil list', () => {
+    expect(sh).not.toMatch(/diskutil list \| grep/)
+    expect(sh).toContain('Volume Name')
+  })
+  test('MACOS must be exactly one exFAT volume on INSTALL’s disk; Macintosh HD must sit there too', () => {
+    expect(sh).toContain('File System Personality')
+    expect(sh).toContain('Part of Whole')
+    expect(sh).toContain('APFS Physical Store')
+    expect(sh).toMatch(/more than one/)
   })
 })

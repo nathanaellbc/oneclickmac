@@ -25,7 +25,7 @@ export interface StickStatus {
 }
 export interface BiosSetting { name: string; value: string; required: boolean; why: string; now?: string }
 export interface BiosGuide { biosKey: string; bootKey: string; settings: BiosSetting[]; raw: string }
-export interface Backup { id: string; path: string; label: string; createdAt: string; files: number; bytes: number }
+export interface Backup { id: string; path: string; label: string; createdAt: string; files: number; bytes: number; /** Made by oneclickmac after a fresh build: not yet known to start macOS. */ fresh?: boolean }
 export interface Settings { verbose: boolean; pickerTimeout: number; keepInstaller: boolean; removeInstall: boolean; theme: 'light' | 'dark'; backupSources: string[] }
 export type { AppError as EngineError } from './envelope'
 export type JobKind = 'disk' | 'stick' | 'download' | 'backup' | 'restart' | 'cleanup'

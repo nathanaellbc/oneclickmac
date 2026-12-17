@@ -12,6 +12,12 @@ const reasonOf = (e: unknown): string => {
   return typeof o?.reason === 'string' ? o.reason : typeof o?.message === 'string' ? o.message : String(e)
 }
 
+/** What to say when the window is closed during a job, or null when closing is safe. */
+export function closeWarning(kind: JobKind | null): string | null {
+  if (kind === 'disk' || kind === 'stick' || kind === 'cleanup') return `Don’t close oneclickmac now: ${NAMES[kind]} is still running, and stopping it halfway could leave the ${kind === 'stick' ? 'USB stick' : 'disk'} half-changed. Wait for it to finish.`
+  return null
+}
+
 /** Every change runs through here: one at a time, every line to the window and to the log. */
 export class Jobs {
   private cur: { id: string; kind: JobKind; ctl: AbortController } | null = null

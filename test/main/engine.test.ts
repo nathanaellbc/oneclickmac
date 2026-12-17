@@ -69,3 +69,15 @@ describe('review fixes: engine flags', () => {
     expect(c.pre).toEqual(['-E', '-s', '-B', '-X', 'utf8'])
   })
 })
+
+describe('long engine runs', () => {
+  test('no timeout when 0, and Stop (the signal) ends the run', async () => {
+    const ac = new AbortController()
+    const t = Date.now()
+    setTimeout(() => ac.abort(), 150)
+    const r = await runEngine(fake, ['sleep'], undefined, 0, ac.signal)
+    expect(r.code).not.toBe(0)
+    expect(Date.now() - t).toBeLessThan(3000)
+    expect((await runEngine(fake, ['nap'], undefined, 0)).code).toBe(0)
+  })
+})

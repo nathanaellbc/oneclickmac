@@ -21,7 +21,7 @@ export function parseLine(l: string): Line {
   return { kind: 'TEXT', text: l }
 }
 
-export function runEngine(cfg: EngineConfig, args: string[], onLine?: (l: string) => void, timeoutMs = 15 * 60_000): Promise<{ code: number; out: string }> {
+export function runEngine(cfg: EngineConfig, args: string[], onLine?: (l: string) => void, timeoutMs = 15 * 60_000, signal?: AbortSignal): Promise<{ code: number; out: string }> {
   return new Promise((resolve, reject) => {
     if (!existsSync(cfg.python)) return reject(appError(`The 1401 engine is missing (${cfg.python}). Reinstall oneclickmac.`, 'engine'))
     const argv = [...cfg.pre, ...args]
@@ -40,10 +40,13 @@ export function runEngine(cfg: EngineConfig, args: string[], onLine?: (l: string
     child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8')
     child.stdout.on('data', (c: string) => take(c, false))
     child.stderr.on('data', (c: string) => take(c, true))
-    const timer = setTimeout(() => child.kill(), timeoutMs)
+    // 0 = no time limit (writing a stick can take longer than any fixed limit); Stop ends it through the signal.
+    const timer = timeoutMs > 0 ? setTimeout(() => child.kill(), timeoutMs) : undefined
+    const stop = (): void => { child.kill() }
+    if (signal?.aborted) stop(); else signal?.addEventListener('abort', stop, { once: true })
     child.on('error', (e) => { clearTimeout(timer); reject(appError(`The 1401 engine is missing or can't start: ${e.message}`, 'engine')) })
     child.on('close', (code) => {
-      clearTimeout(timer)
+      clearTimeout(timer); signal?.removeEventListener('abort', stop)
       if (buf) { appendLog('engine', buf); onLine?.(buf) }
       resolve({ code: code ?? -1, out })
     })

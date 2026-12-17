@@ -14,6 +14,8 @@ function hash(file: string): Promise<string> {
   })
 }
 
+export const MANIFEST = 'manifest.sha256'
+
 /** Every file under root, forward-slash relative paths. */
 export const walkFiles = (root: string): string[] => walk(root)
 
@@ -35,6 +37,7 @@ export async function manifest(root: string): Promise<Manifest> {
   const m: Manifest = new Map()
   if (!root || !existsSync(root)) return m
   for (const rel of walk(root).sort()) {
+    if (rel.toLowerCase() === MANIFEST) continue // oneclickmac's own list of the backup, never copied to a stick
     const full = join(root, rel)
     m.set(rel.toLowerCase(), { path: rel, size: statSync(full).size, sha256: await hash(full) })
   }
@@ -74,7 +77,6 @@ export async function listBackups(sources: string[]): Promise<Backup[]> {
   return out
 }
 
-export const MANIFEST = 'manifest.sha256'
 
 /** Copies every file under root into dest (made fresh), then writes manifest.sha256: "<sha256>  <path>" per line. */
 export async function makeBackup(root: string, dest: string, onFile?: (rel: string, i: number, n: number) => void): Promise<number> {

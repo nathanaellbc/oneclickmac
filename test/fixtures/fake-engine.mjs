@@ -48,6 +48,8 @@ if (mode === 'stop') {
   console.log('WHERE usbwriter.py:900 cli_write')
   process.exit(1)
 }
-if (mode === 'json') { console.log(JSON.stringify({ ok: true, smbios: 'MacPro7,1' })); process.exit(0) }
+if (mode === 'nap') { setTimeout(() => process.exit(0), 300) }
+else if (mode === 'sleep') { setTimeout(() => process.exit(0), 10_000) }
+else if (mode === 'json') { console.log(JSON.stringify({ ok: true, smbios: 'MacPro7,1' })); process.exit(0) }
 if (mode === 'crash') { console.error('Traceback (most recent call last):\nModuleNotFoundError: No module named p1401'); process.exit(1) }
 console.log('hello')
