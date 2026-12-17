@@ -1,73 +1,196 @@
+<div align="center">
+
+<img src="build/icon.png" width="96" alt="oneclickmac icon">
+
 # oneclickmac
 
-Install macOS on a Windows PC from one app: check the hardware, make room on the disk, download the full macOS
-installer from Apple, write the OpenCore USB stick, then one command in macOS Recovery. oneclickmac stops at macOS
-Setup Assistant.
+**Install macOS on your Windows PC from one app.**<br>
+Check the hardware, make room on the disk, download macOS from Apple, write the OpenCore stick,
+then type one command in Recovery. Done at Setup Assistant.
 
-It is a continuation of [1401](https://github.com/nullmoth/1401) by NullMoth: 1401's engine scans the PC and builds
-the EFI; oneclickmac adds the disk preparation, the offline installer and the Recovery script around it.
+[![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)](#what-you-need)
+[![Release](https://img.shields.io/github/v/release/nathanaellbc/oneclickmac?label=release&color=1f6feb)](https://github.com/nathanaellbc/oneclickmac/releases)
+[![macOS](https://img.shields.io/badge/macOS-15%20%E2%80%93%2026-000000?logo=apple&logoColor=white)](#how-it-works)
+[![Built on 1401](https://img.shields.io/badge/built%20on-1401-8a2be2)](https://github.com/nullmoth/1401)
+[![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-lightgrey)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-207%20passing-2ea043)](#build-from-source)
 
-> **Read this first.** oneclickmac changes disk partitions and erases USB sticks. Every change is shown first, with the
-> exact commands, and needs a typed word (ERASE, SHRINK or REMOVE) before it runs. Still: back up anything you care
-> about before you start. Free and noncommercial, with no warranty (see LICENSE).
+[**Download**](https://github.com/nathanaellbc/oneclickmac/releases) ·
+[How it works](#how-it-works) ·
+[Screenshots](#screenshots) ·
+[Safety](#safety-first) ·
+[FAQ](#faq)
 
-## What you need
+<br>
 
-- Windows 10 or 11, 64-bit, with UEFI and a GPT system disk.
-- A PC that 1401 supports (the Check screen tells you).
-- A USB stick of 4 GB or more that may be erased (not one you need).
-- About 80 GB of free disk space: 60 GB or more for macOS, 20 GB for the INSTALL partition.
-- Internet in Windows for the download (about 15 GB). macOS Recovery itself needs no internet.
+<img src="docs/screenshots/hero-dark.png" width="880" alt="oneclickmac: the Check this PC screen in dark mode">
 
-## Install
+</div>
 
-Download `oneclickmac-<version>-setup.exe` from Releases and run it. It installs into Program Files, where only an
-administrator can change it, because Windows asks for administrator rights each time oneclickmac starts: it changes
-partitions. The installer is not code-signed, so SmartScreen may warn the
-first time: choose **More info › Run anyway**.
+<br>
 
-## The steps in the app
+> [!WARNING]
+> oneclickmac changes disk partitions and erases USB sticks. Every change is shown first, with the exact commands,
+> and needs a typed word before it runs. Still: **back up anything you care about before you start.**
+> Free and noncommercial, with no warranty.
+
+## Why
+
+Installing macOS on a PC usually means a dozen guides, a Mac or a VM to make the installer, and a lot of
+copy-pasting into Terminal. oneclickmac keeps it all in one Windows app, and every step tells you what it will do
+before it does it.
+
+It continues [**1401**](https://github.com/nullmoth/1401) by NullMoth. 1401's engine scans the PC and builds the
+EFI. oneclickmac adds the disk preparation, the offline installer and the Recovery script around it, in a new
+interface.
+
+## Highlights
+
+|     |     |
+| --- | --- |
+| 🔍 **Knows your PC** | 1401 reads the hardware and the firmware's ACPI tables, then picks a driver for every part. You see which macOS versions it can run, and why. |
+| 💽 **Makes room safely** | Reuse old macOS space, use free space, or shrink C:. You see the plan and the exact PowerShell before anything changes. |
+| 📦 **Offline installer** | The full InstallAssistant.pkg comes straight from Apple onto its own partition, so Recovery never needs the internet. |
+| ✅ **Checked three times** | Each 10 MB piece against Apple's integrity data, the whole file against Apple's catalog, and Apple's signature again in Recovery. |
+| ⏯️ **Resumes** | Close the app, lose Wi-Fi, restart the PC. The download picks up where it stopped. |
+| 🔌 **Stick done right** | Restore your known-good EFI backup or build a fresh one. Big disks and non-USB disks are never offered. |
+| 🗂️ **EFI backups** | Every stick you write gets a backup with a SHA-256 manifest, so a working EFI is never lost. |
+| 🌗 **Light and dark** | A calm interface with macOS-style corners, in both themes. |
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/pick.png" alt="Pick macOS"><br><sub><b>Pick macOS.</b> Only versions this PC can run, with the reason for each.</sub></td>
+    <td width="50%"><img src="docs/screenshots/room.png" alt="Make room"><br><sub><b>Make room.</b> Drag to size macOS. The exact plan is on the right.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/stick.png" alt="USB stick"><br><sub><b>USB stick.</b> Checked file by file against your EFI backup.</sub></td>
+    <td><img src="docs/screenshots/download.png" alt="Download macOS"><br><sub><b>Download.</b> Straight from Apple, every piece verified.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/restart.png" alt="Restart and install"><br><sub><b>Restart and install.</b> Five steps, with a QR code for your phone.</sub></td>
+    <td><img src="docs/screenshots/room-dark.png" alt="Make room in dark mode"><br><sub><b>Dark mode.</b></sub></td>
+  </tr>
+</table>
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Check this PC] --> B[Pick macOS]
+    B --> C[Make room]
+    C --> D[USB stick]
+    D --> E[Download macOS]
+    E --> F[Restart]
+    F --> G["Recovery:<br/>sh /Volumes/1401/mac-install.sh"]
+    G --> H((Setup<br/>Assistant))
+```
 
 1. **Check this PC.** 1401 scans the hardware and says which macOS versions it can run, and what needs a driver.
 2. **Pick macOS.** macOS 15 Sequoia is preselected if this PC can run it, otherwise the newest version it supports.
-3. **Make room.** Pick where macOS goes: old macOS space, free space, or shrink C:. oneclickmac shows the plan and
-   the exact PowerShell, then makes MACOS (exFAT, no drive letter) and INSTALL (exFAT, 20 GB). BitLocker? Have the
-   recovery key ready.
-4. **USB stick.** Restore your working EFI backup to a stick, or have 1401 build a fresh one. The stick is checked
-   again right before it is erased; disks over 256 GB and non-USB disks are never offered.
-5. **Download macOS.** InstallAssistant.pkg goes onto INSTALL. Each 10 MB piece is checked against Apple's integrity
-   data and the whole file against Apple's catalog. It resumes where it stopped.
-6. **Restart and install.** Follow the five steps (put them on your phone, Windows won't be there). In Recovery ›
-   Utilities › Terminal run:
+3. **Make room.** Pick where macOS goes. oneclickmac makes `MACOS` (exFAT, no drive letter) and `INSTALL` (exFAT,
+   20 GB). BitLocker on? Have the recovery key ready.
+4. **USB stick.** Restore your EFI backup to a stick, or have 1401 build a fresh one. The stick is checked again
+   right before it is erased.
+5. **Download macOS.** InstallAssistant.pkg goes onto `INSTALL`, verified as it lands.
+6. **Restart and install.** Boot the stick, pick macOS Recovery, open **Utilities › Terminal** and run:
 
    ```sh
    sh /Volumes/1401/mac-install.sh
    ```
 
-   It checks Apple's signature, asks you to type YES before it erases the MACOS partition (only an exFAT MACOS on the
-   same disk as INSTALL), installs, and opens the installer.
+   It checks Apple's signature, asks you to type `YES` before it erases `MACOS`, installs, and opens the installer.
 
-After macOS is installed, **Settings › Remove INSTALL** gives the 20 GB back as free space for Windows.
+When macOS is up, **Settings › Remove INSTALL…** gives the 20 GB back to Windows.
 
-## Where things are
+## Safety first
 
-- Logs: `%LOCALAPPDATA%\oneclickmac\logs` (Settings › Logs › Open).
-- EFI backups oneclickmac makes: `%LOCALAPPDATA%\oneclickmac\backups`, each with a `manifest.sha256`.
+oneclickmac is built so that a mistake stops it instead of erasing the wrong thing:
+
+- **Typed confirmation.** Erasing, shrinking and removing need `ERASE`, `SHRINK` or `REMOVE` typed out. The check
+  happens in the app's main process, not just in the window.
+- **Checked twice.** Each disk is checked again by its unique ID right before the change, in the same PowerShell
+  run. If anything moved, nothing is changed.
+- **Never the wrong disk.** Disks over 256 GB and non-USB disks are never offered as a stick. In Recovery, only an
+  exFAT `MACOS` on the same disk as `INSTALL` can be erased.
+- **One job at a time.** The window won't close while a disk or stick job is running.
+- **Installed where only admins can change it.** The app runs as administrator, so it installs under Program Files.
+
+## What you need
+
+- Windows 10 or 11, 64-bit, with UEFI and a GPT system disk
+- A PC that 1401 supports (the Check screen tells you)
+- A USB stick of 4 GB or more that may be erased
+- About **80 GB** free: 60 GB or more for macOS, 20 GB for `INSTALL`
+- Internet in Windows for the download (about 15 GB). Recovery itself needs none.
+
+## Install
+
+1. Download `oneclickmac-<version>-setup.exe` from [**Releases**](https://github.com/nathanaellbc/oneclickmac/releases).
+2. Run it. Windows asks for administrator rights, because oneclickmac changes partitions.
+3. The installer isn't code-signed yet, so SmartScreen may warn the first time: **More info › Run anyway**.
+
+## FAQ
+
+<details>
+<summary><b>Will this touch my Windows files?</b></summary>
+
+Only if you choose **Shrink C:**, and then only free space at the end of C:. Windows keeps working. The plan shows
+the exact sizes before you type `SHRINK`.
+</details>
+
+<details>
+<summary><b>Do I need a Mac?</b></summary>
+
+No. Everything up to Recovery happens in Windows, including the download.
+</details>
+
+<details>
+<summary><b>Do I need internet in Recovery?</b></summary>
+
+No. That is what the `INSTALL` partition is for: the full installer is already on the disk.
+</details>
+
+<details>
+<summary><b>Something went wrong. Where are the logs?</b></summary>
+
+`%LOCALAPPDATA%\oneclickmac\logs`, or **Settings › Logs › Open**. EFI backups are in
+`%LOCALAPPDATA%\oneclickmac\backups`, each with a `manifest.sha256`.
+</details>
+
+<details>
+<summary><b>Can I sell it or use it commercially?</b></summary>
+
+No. It is free and noncommercial, under the same PolyForm Noncommercial license as 1401.
+</details>
 
 ## Build from source
 
 ```sh
 npm install
-# 1401's engine isn't in git (its driver package is over GitHub's file limit). Download
-# 1401-Windows-2.6.3.zip from 1401's releases, then (the script checks the zip's SHA-256):
+# 1401's engine isn't in git (its driver package is over GitHub's file limit).
+# Download 1401-Windows-2.6.3.zip from 1401's releases, then (the script checks the zip's SHA-256):
 npm run vendor -- path\to\1401-Windows-2.6.3.zip
+
 npm test            # unit and screen tests
 npm run dev:fake    # the window with recorded data; changes nothing
 npm run build:win   # dist/oneclickmac-<version>-setup.exe
 ```
 
-## Licence and credits
+Electron, React and TypeScript. Disk work goes through PowerShell, and the EFI through 1401's engine.
 
-PolyForm Noncommercial 1.0.0, the same as 1401: see LICENSE. 1401 by NullMoth Systems; OpCore-Simplify and
-Hardware-Sniffer; OpenCore, Lilu, WhateverGreen, AppleALC and VirtualSMC (BSD 3-Clause); TeX Gyre Heros (GUST Font
-License). macOS is downloaded from Apple at run time and never redistributed.
+## Credits
+
+- [**1401**](https://github.com/nullmoth/1401) by NullMoth Systems, the engine this is built on
+- OpCore-Simplify and Hardware-Sniffer
+- OpenCore, Lilu, WhateverGreen, AppleALC and VirtualSMC (BSD 3-Clause)
+- TeX Gyre Heros (GUST Font License)
+
+macOS is downloaded from Apple when you run the app. It is never redistributed.
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE), the same as 1401.
+
+<div align="center"><sub>Not affiliated with Apple. macOS is a trademark of Apple Inc.</sub></div>
