@@ -109,7 +109,7 @@ export function RestartSide(): React.JSX.Element {
           <p className="small">Save &amp; Exit with <span className="kbd">F10</span>. Let Windows start once to check it still boots.</p>
         </div>
       )}
-      {showQr && qr ? <div className="qr-big sq" style={{ margin: '0 14px 10px', background: '#fff', borderRadius: 16, padding: 10 }} dangerouslySetInnerHTML={{ __html: qr }} /> : null}
+      {showQr && qr ? <div className="qr-big sq" style={{ margin: '0 14px 10px', background: '#fff', borderRadius: 10, padding: 10 }} dangerouslySetInnerHTML={{ __html: qr }} /> : null}
       <button className="phone sq" aria-expanded={showQr} onClick={() => setShowQr((v) => !v)}><span className="qr sq"><Icon name="qr" /></span><span><b>{showQr ? 'Scan this with your phone' : 'Put these steps on your phone'}</b><span>Windows is off while macOS installs</span></span></button>
     </>
   )
