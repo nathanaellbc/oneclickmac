@@ -1,4 +1,4 @@
-import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs'
+import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs'
 import { pipeline } from 'stream/promises'
 import { dirname, join, resolve } from 'path'
 import type { Backup, CatalogEntry, Disk, InstallerState, OcmApi, ScanResult, Settings } from '../shared/types'
@@ -10,7 +10,6 @@ import { findSpace, makePlan } from './plan'
 import { guide, parseLine, plan as enginePlan, planResult, runEngine, scan as engineScan, type EngineConfig, type PlanResult } from './engine'
 import { formatStickScript, refind, usbWriteArgs, whyNotStick, type UsbDisk } from './stickwrite'
 import { applyEfiSettings } from './efisettings'
-import { readdirSync } from 'fs'
 import { listVersions } from './versions'
 import { describeEfi, hardwareRows } from './efiinfo'
 import { findStick, REQUIRED, stickStatus } from './stick'
@@ -18,7 +17,7 @@ import { compare, listBackups, makeBackup, manifest, MANIFEST, ownBackups, walkF
 import { cleanSettings, loadSettings, saveSettings } from './settings'
 import { appendLog } from './log'
 import type { Jobs, Say } from './jobs'
-import { diskScript, findInstall } from './diskops'
+import { diskScript, findInstall, removeInstallScript } from './diskops'
 import { requireAdmin } from './admin'
 
 export interface ServiceDeps {
@@ -46,6 +45,8 @@ export interface ServiceDeps {
   pickFile(): Promise<string | null>
   /** 1401's USB disk list, with serials and ids. */
   usbList(): Promise<UsbDisk[]>
+  /** shutdown.exe with these arguments. */
+  shutdown(args: string[]): Promise<void>
 }
 const BACKUP_SPARE = 1024 ** 3
 const stamp = (): string => new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')
@@ -350,6 +351,26 @@ export function makeService(d: ServiceDeps): Service {
         disksCache = null
         const list = await backups()
         return stickStatus(await freshDisks(), o.source === 'backup' ? list.find((x) => x.id === o.backupId) : list[0], d.driveRoot)
+      })
+    },
+    restart(toFirmware) {
+      return d.jobs.run('restart', async (say) => {
+        say('step', toFirmware ? 'Restarting into the BIOS setup in 5 seconds' : 'Restarting in 5 seconds')
+        await d.shutdown(toFirmware ? ['/r', '/fw', '/t', '5'] : ['/r', '/t', '5'])
+      })
+    },
+    removeInstall(word) {
+      return d.jobs.run('cleanup', async (say) => {
+        await requireAdmin(d.isAdmin)
+        const all = await freshDisks()
+        const inst = findInstall(all)
+        if (!inst) throw appError('There’s no INSTALL partition. Nothing was changed.')
+        const disk = all.find((x) => x.number === inst.disk)!
+        if (disk.partitions.some((p) => p.kind === 'exfat' && p.label?.toUpperCase() === 'MACOS')) throw appError('macOS isn’t installed yet: the MACOS partition is still exFAT. INSTALL holds the installer, so it stays. Nothing was changed.')
+        if (String(word ?? '').trim() !== 'REMOVE') throw appError('Type REMOVE to confirm. Nothing was changed.')
+        say('step', `Removing INSTALL (${inst.letter ? `${inst.letter}:, ` : ''}${gb(inst.size)})`)
+        await d.ps(removeInstallScript(disk, inst), (l) => relay(l, say))
+        disksCache = null
       })
     },
     backupStick() {

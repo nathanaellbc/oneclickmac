@@ -27,4 +27,3 @@ export function useApp(): Ctx {
   if (!c) throw new Error('useApp outside <App>')
   return c
 }
-export const PHASE1 = 'Coming in the next version. Nothing was changed.'

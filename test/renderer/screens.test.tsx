@@ -2,10 +2,9 @@ import { describe, expect, test } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../../src/renderer/src/App'
-import { fakePlan, fakeCatalog, makeFakeApi } from '../../src/renderer/src/fake'
+import { fakePlan, fakeCatalog, fakeSettings, makeFakeApi } from '../../src/renderer/src/fake'
 import type { OcmApi } from '../../src/shared/types'
 
-const PHASE1 = 'Coming in the next version. Nothing was changed.'
 const setup = (patch: Partial<OcmApi> = {}) => {
   const api: OcmApi = { ...makeFakeApi(0), ...patch }
   const user = userEvent.setup()
@@ -117,11 +116,19 @@ describe('Restart and install', () => {
     await user.click(screen.getByRole('button', { name: /Copy/ }))
     expect(await navigator.clipboard.readText()).toBe('sh /Volumes/1401/mac-install.sh')
   })
-  test('restart buttons change nothing in phase 1', async () => {
-    const { user, open } = setup()
+  test('Restart into BIOS setup asks first, then calls restart(true)', async () => {
+    const calls: boolean[] = []
+    const { user, open } = setup({ restart: async (fw) => { calls.push(fw) } })
     await open(/Restart and install/)
-    await user.click(await screen.findByRole('button', { name: /Restart now/ }))
-    expect(toast()).toHaveTextContent(PHASE1)
+    await user.click(await screen.findByRole('button', { name: /Restart into BIOS setup/ }))
+    const dialog = await screen.findByRole('dialog')
+    expect(calls).toEqual([])
+    const go = within(dialog).getByRole('button', { name: 'Restart into BIOS setup' })
+    expect(go).toBeDisabled()
+    await user.click(within(dialog).getByRole('checkbox'))
+    await user.click(go)
+    await within(dialog).findByText('Done')
+    expect(calls).toEqual([true])
   })
 })
 
@@ -270,5 +277,21 @@ describe('phase 2: the stick', () => {
     await user.click((await screen.findAllByRole('button', { name: /Restore to a stick/ }))[0])
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('radio', { name: /Your working EFI/ })).toHaveAttribute('aria-checked', 'true')
+  })
+})
+
+describe('phase 2: removing INSTALL', () => {
+  test('appears when the setting is on, and needs REMOVE typed', async () => {
+    const words: string[] = []
+    const { user, open } = setup({ removeInstall: async (w) => { words.push(w) }, settings: async () => ({ ...fakeSettings, removeInstall: false }) })
+    await open(/Settings/)
+    expect(screen.queryByRole('button', { name: /Remove INSTALL…/ })).toBeNull()
+    await user.click(await screen.findByRole('switch', { name: 'Remove install partition' }))
+    await user.click(await screen.findByRole('button', { name: /Remove INSTALL…/ }))
+    const dialog = await screen.findByRole('dialog')
+    await user.type(within(dialog).getByLabelText(/Type REMOVE/), 'REMOVE')
+    await user.click(within(dialog).getByRole('button', { name: 'Remove INSTALL' }))
+    await within(dialog).findByText('Done')
+    expect(words).toEqual(['REMOVE'])
   })
 })

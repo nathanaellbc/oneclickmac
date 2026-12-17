@@ -16,6 +16,18 @@ export function findInstall(disks: Disk[]): Partition | null {
   }
   return null
 }
+/** Deletes INSTALL after checking, in the same run, that it is still that exFAT INSTALL and that no exFAT MACOS is left. */
+export function removeInstallScript(disk: Disk, p: Partition): string {
+  return [
+    `$p = Get-Partition -DiskNumber ${disk.number} -PartitionNumber ${p.number} -ErrorAction SilentlyContinue`,
+    `if (-not $p -or $p.Size -ne ${p.size} -or $p.GptType -ne '${BASIC_GUID}') { throw 'Partition ${p.number} on disk ${disk.number} is not the INSTALL partition any more. Nothing was changed.' }`,
+    `$v = $p | Get-Volume`,
+    `if ($v.FileSystemLabel -ne 'INSTALL' -or $v.FileSystem -ne 'exFAT') { throw 'Partition ${p.number} is not labelled INSTALL any more. Nothing was changed.' }`,
+    `if (@(Get-Partition -DiskNumber ${disk.number} | Get-Volume -ErrorAction SilentlyContinue | Where-Object { $_.FileSystemLabel -eq 'MACOS' -and $_.FileSystem -eq 'exFAT' }).Count) { throw 'MACOS is still exFAT: macOS isn''t installed yet. Nothing was changed.' }`,
+    `Remove-Partition -DiskNumber ${disk.number} -PartitionNumber ${p.number} -Confirm:$false`,
+    `Write-Output 'OK INSTALL removed: ${Math.round(p.size / 1024 ** 3)} GB is unallocated now'`
+  ].join('\n')
+}
 const q = (s: string): string => `'${s.replace(/'/g, "''")}'`
 const say = (kind: 'STEP' | 'OK', text: string): string => `Write-Output ${q(`${kind} ${text}`)}`
 

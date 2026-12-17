@@ -59,6 +59,10 @@ export interface OcmApi {
   writeStick(o: WriteStick): Promise<StickStatus>
   /** Copies the 1401 stick into oneclickmac's backups folder, with a SHA-256 list. */
   backupStick(): Promise<Backup[]>
+  /** Restarts the PC in 5 seconds, into the BIOS setup when toFirmware. */
+  restart(toFirmware: boolean): Promise<void>
+  /** Deletes the INSTALL partition (typed REMOVE), only once macOS is installed. Leaves 20 GB unallocated. */
+  removeInstall(word: string): Promise<void>
   /** Downloads the catalog's InstallAssistant.pkg onto INSTALL, every chunk checked; resumes a partial one. */
   download(productId: string): Promise<InstallerState>
   /** File picker; the file is used only when its size and SHA-1 match a catalog entry, then copied onto INSTALL. */
@@ -78,4 +82,4 @@ export interface OcmApi {
   minimize(): void
   close(): void
 }
-export const API_METHODS = ['scan', 'lastScan', 'versions', 'disks', 'space', 'plan', 'dryRunPlan', 'applyPlan', 'stick', 'installerState', 'usbDisks', 'writeStick', 'backupStick', 'download', 'useLocalInstaller', 'bios', 'backups', 'compareBackup', 'addBackupSource', 'settings', 'saveSettings', 'openPath', 'cancelJob'] as const
+export const API_METHODS = ['scan', 'lastScan', 'versions', 'disks', 'space', 'plan', 'dryRunPlan', 'applyPlan', 'stick', 'installerState', 'usbDisks', 'writeStick', 'backupStick', 'restart', 'removeInstall', 'download', 'useLocalInstaller', 'bios', 'backups', 'compareBackup', 'addBackupSource', 'settings', 'saveSettings', 'openPath', 'cancelJob'] as const

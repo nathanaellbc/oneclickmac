@@ -1,7 +1,8 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { join } from 'path'
 import { API_METHODS } from '../shared/types'
-import { wrap } from '../shared/envelope'
+import { appError, wrap } from '../shared/envelope'
+import { execFile } from 'child_process'
 import { engineConfig, usbList } from './engine'
 import { readDisks } from './disks'
 import { httpGet } from './catalog'
@@ -41,6 +42,7 @@ export function registerIpc(appUrl: string): void {
     resource: (n) => join(resources(), 'scripts', n),
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
     usbList: () => usbList(engineConfig(resources())),
+    shutdown: (args) => new Promise((ok, no) => execFile(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'shutdown.exe'), args, { windowsHide: true }, (e, _o, err) => (e ? no(appError(`Windows refused to restart: ${String(err || e.message).trim()}`)) : ok()))),
     pickFile: async () => {
       const win = BrowserWindow.getFocusedWindow()
       const opts = { title: 'Pick InstallAssistant.pkg', properties: ['openFile' as const], filters: [{ name: 'macOS installer', extensions: ['pkg'] }] }

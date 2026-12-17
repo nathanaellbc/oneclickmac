@@ -39,6 +39,7 @@ function setup(over: Partial<ServiceDeps> = {}) {
     sleep: async () => {},
     pickFile: async () => null,
     usbList: async () => [],
+    shutdown: async () => {},
     ...over
   }
   return { svc: makeService(deps), opened, data }
@@ -382,4 +383,37 @@ describe('writing the stick', () => {
     const list = await svc.backups()
     expect(list.some((b) => b.path.startsWith(join(data, 'backups')))).toBe(true)
   }, 20_000)
+})
+
+describe('restart and clean-up', () => {
+  test('restart: exact shutdown arguments, firmware or normal', async () => {
+    const calls: string[][] = []
+    const { svc } = setup({ shutdown: async (a) => { calls.push(a) } })
+    await svc.restart(true)
+    await svc.restart(false)
+    expect(calls).toEqual([['/r', '/fw', '/t', '5'], ['/r', '/t', '5']])
+  })
+  const withParts = (macKind: 'exfat' | 'apfs') => {
+    const ds = structuredClone(disks)
+    ds[0].partitions.push({ disk: 0, number: 5, kind: macKind, label: macKind === 'exfat' ? 'MACOS' : undefined, offset: 380 * 1024 ** 3, size: 120 * 1024 ** 3 })
+    ds[0].partitions.push({ disk: 0, number: 6, kind: 'exfat', label: 'INSTALL', letter: 'G', offset: 500 * 1024 ** 3, size: 20 * 1024 ** 3 })
+    return ds
+  }
+  test('removeInstall refuses while MACOS is still exFAT (macOS not installed yet)', async () => {
+    const scripts: string[] = []
+    const { svc } = setup({ readDisks: async () => withParts('exfat'), ps: async (s) => { scripts.push(s); return '' } })
+    await expect(svc.removeInstall('REMOVE')).rejects.toMatchObject({ reason: expect.stringMatching(/macOS isn’t installed yet/) })
+    expect(scripts).toEqual([])
+  })
+  test('removeInstall needs the word, then deletes only that partition after checking it again', async () => {
+    const scripts: string[] = []
+    const { svc } = setup({ readDisks: async () => withParts('apfs'), ps: async (s) => { scripts.push(s); return 'OK INSTALL removed' } })
+    await expect(svc.removeInstall('yes')).rejects.toMatchObject({ reason: expect.stringMatching(/Type REMOVE/) })
+    expect(scripts).toEqual([])
+    await svc.removeInstall('REMOVE')
+    const s = scripts[0]
+    expect(s).toContain('Remove-Partition -DiskNumber 0 -PartitionNumber 6 -Confirm:$false')
+    for (const n of [`-ne ${20 * 1024 ** 3}`, "FileSystemLabel -ne 'INSTALL'", "FileSystem -ne 'exFAT'", "FileSystemLabel -eq 'MACOS'"]) expect(s.indexOf(n), n).toBeGreaterThanOrEqual(0)
+    expect(s.indexOf("FileSystemLabel -eq 'MACOS'")).toBeLessThan(s.indexOf('Remove-Partition'))
+  })
 })

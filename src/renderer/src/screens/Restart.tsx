@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
-import { useApp, PHASE1 } from '../components/context'
+import { useApp } from '../components/context'
+import { Confirm } from '../components/Confirm'
 import { useBios, useScan, useStick } from '../components/data'
 import { ErrorCard, Skel } from '../components/bits'
 import { Icon } from '../components/Icon'
@@ -29,8 +30,9 @@ function useSteps() {
 }
 
 export function RestartMain(): React.JSX.Element {
-  const { toast } = useApp()
+  const { api } = useApp()
   const { steps } = useSteps()
+  const [ask, setAsk] = useState<null | 'fw' | 'now'>(null)
   const [copied, setCopied] = useState(false)
   const copy = (): void => {
     void navigator.clipboard?.writeText(COMMAND).catch(() => {})
@@ -47,7 +49,11 @@ export function RestartMain(): React.JSX.Element {
             {s.cmd ? <div className="cmd sq"><code>{COMMAND}</code><button onClick={copy}><Icon name={copied ? 'check' : 'copy'} />{copied ? 'Copied' : 'Copy'}</button></div> : null}</div></li>
         ))}
       </ol>
-      <div className="actions"><button className="btn sq" onClick={() => toast(PHASE1)}><Icon name="bios" />Restart into BIOS setup</button><button className="go sq" onClick={() => toast(PHASE1)}>Restart now<Icon name="restart" /></button></div>
+      <div className="actions"><button className="btn sq" onClick={() => setAsk('fw')}><Icon name="bios" />Restart into BIOS setup</button><button className="go sq" onClick={() => setAsk('now')}>Restart now<Icon name="restart" /></button></div>
+      {ask ? <Confirm title={ask === 'fw' ? 'Restart into BIOS setup' : 'Restart now'} runLabel={ask === 'fw' ? 'Restart into BIOS setup' : 'Restart now'}
+        lede={ask === 'fw' ? 'Windows restarts in 5 seconds straight into the BIOS setup. Set the required settings, then save and exit.' : <>Windows restarts in 5 seconds. Press the boot-menu key as the PC starts and pick the USB stick.</>}
+        checks={[{ id: 'saved', label: 'I saved my work and have the steps on my phone.' }]}
+        run={() => api.restart(ask === 'fw')} onClose={() => setAsk(null)} onDone={() => setAsk(null)} /> : null}
     </>
   )
 }

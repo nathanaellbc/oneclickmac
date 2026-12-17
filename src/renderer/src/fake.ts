@@ -180,6 +180,11 @@ export function makeFakeApi(delay = 300): OcmApi {
         : [['step', 'Building the EFI for this PC with 1401'], ['ok', 'EFI built'], ['progress', 'downloading macOS recovery from Apple', 50], ['ok', 'the stick is ready'], ['ok', 'Recovery script copied to the stick'], ['ok', 'Backed up, with a SHA-256 list']]
       return jobs.run('stick', steps, structuredClone(fakeStick))
     },
+    restart: async (fw) => { await jobs.run('restart', [['step', fw ? 'Restarting into the BIOS setup in 5 seconds' : 'Restarting in 5 seconds']], undefined) },
+    removeInstall: async (word) => {
+      if (word !== 'REMOVE') throw Object.assign(new Error('word'), { kind: 'app', reason: 'Type REMOVE to confirm. Nothing was changed.' })
+      await jobs.run('cleanup', [['step', 'Removing INSTALL (G:, 20.0 GB)'], ['ok', 'INSTALL removed: 20 GB is unallocated now']], undefined)
+    },
     backupStick: () => jobs.run('backup', [['step', 'Backing up the stick'], ['ok', 'Backed up, with a SHA-256 list']], structuredClone(fakeBackups)),
     bios: () => later(fakeBios, delay),
     backups: () => later(fakeBackups, delay),
