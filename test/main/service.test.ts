@@ -7,6 +7,7 @@ import { makeService, type ServiceDeps } from '../../src/main/service'
 import { parseDisks } from '../../src/main/disks'
 import * as plist from 'plist'
 import { CATALOG_URL } from '../../src/main/catalog'
+import { Jobs } from '../../src/main/jobs'
 
 const disks = parseDisks(JSON.parse(readFileSync('test/fixtures/disks.json', 'utf8')))
 function tree(files: Record<string, string>): string {
@@ -26,6 +27,9 @@ function setup(over: Partial<ServiceDeps> = {}) {
     pickFolder: async () => null,
     open: async (p) => { opened.push(p) },
     driveRoot: () => '',
+    jobs: new Jobs(() => {}),
+    isAdmin: async () => true,
+    ps: async () => { throw new Error('no PowerShell in tests') },
     ...over
   }
   return { svc: makeService(deps), opened, data }

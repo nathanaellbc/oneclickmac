@@ -11,6 +11,7 @@ import { findStick, stickStatus } from './stick'
 import { compare, listBackups, manifest } from './backups'
 import { cleanSettings, loadSettings, saveSettings } from './settings'
 import { appendLog } from './log'
+import type { Jobs } from './jobs'
 
 export interface ServiceDeps {
   engine: EngineConfig
@@ -22,8 +23,13 @@ export interface ServiceDeps {
   open(path: string): Promise<void>
   /** Where a drive letter's files are read from (tests point it at a folder). */
   driveRoot(letter: string): string
+  /** The one-change-at-a-time runner; its events go to the window. */
+  jobs: Jobs
+  isAdmin(): Promise<boolean>
+  /** Runs a PowerShell script that changes something (see pswrite.ts). */
+  ps(script: string, onLine?: (l: string) => void, signal?: AbortSignal): Promise<string>
 }
-export type Service = Omit<OcmApi, 'minimize' | 'close'>
+export type Service = Omit<OcmApi, 'minimize' | 'close' | 'onJob'>
 
 /** The macOS versions 1401 is always asked about after a scan; every newer one in Apple's catalog is asked too. */
 export const ASK_DARWIN = [24, 25, 26]
@@ -151,6 +157,7 @@ export function makeService(d: ServiceDeps): Service {
       try { dir = statSync(target).isDirectory() } catch { dir = false }
       if (!dir) throw appError(`oneclickmac only opens folders, and this isn’t one: ${target}`)
       await d.open(target)
-    }
+    },
+    async cancelJob() { d.jobs.cancel() }
   }
 }

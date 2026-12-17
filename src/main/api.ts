@@ -8,6 +8,9 @@ import { httpGet } from './catalog'
 import { dataDir, appendLog } from './log'
 import { makeService, type Service } from './service'
 import { isAppUrl } from './window'
+import { Jobs } from './jobs'
+import { isAdmin } from './admin'
+import { runPowerShellScript } from './pswrite'
 
 /** Packaged: next to the app. Dev: the repo's resources folder. */
 const resources = (): string => (app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'resources'))
@@ -26,7 +29,10 @@ export function registerIpc(appUrl: string): void {
       return r.canceled ? null : (r.filePaths[0] ?? null)
     },
     open: async (p) => { const err = await shell.openPath(p); if (err) throw new Error(err) },
-    driveRoot: (l) => `${l}:\\`
+    driveRoot: (l) => `${l}:\\`,
+    jobs: new Jobs((e) => { for (const w of BrowserWindow.getAllWindows()) if (isAppUrl(w.webContents.getURL(), appUrl)) w.webContents.send('ocm:job', e) }),
+    isAdmin,
+    ps: runPowerShellScript
   })
   for (const m of API_METHODS) {
     ipcMain.handle(`ocm:${m}`, (e, ...args: unknown[]) => wrap(async () => {

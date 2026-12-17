@@ -27,6 +27,9 @@ export interface BiosGuide { biosKey: string; bootKey: string; settings: BiosSet
 export interface Backup { id: string; path: string; label: string; createdAt: string; files: number; bytes: number }
 export interface Settings { verbose: boolean; pickerTimeout: number; keepInstaller: boolean; removeInstall: boolean; theme: 'light' | 'dark'; backupSources: string[] }
 export type { AppError as EngineError } from './envelope'
+export type JobKind = 'disk' | 'stick' | 'download' | 'backup' | 'restart' | 'cleanup'
+/** One line of a running change, sent from the main process to the window as it happens. */
+export interface JobEvent { job: string; kind: JobKind; type: 'step' | 'ok' | 'progress' | 'text' | 'done' | 'failed'; text: string; pct?: number }
 export interface OcmApi {
   scan(): Promise<ScanResult>
   lastScan(): Promise<ScanResult | null>
@@ -43,7 +46,11 @@ export interface OcmApi {
   settings(): Promise<Settings>
   saveSettings(s: Settings): Promise<void>
   openPath(p: string): Promise<void>
+  /** Live lines of the running change. Returns the unsubscribe. */
+  onJob(cb: (e: JobEvent) => void): () => void
+  /** Stops the running change where it can stop safely (a download; never half a partition step). */
+  cancelJob(): Promise<void>
   minimize(): void
   close(): void
 }
-export const API_METHODS = ['scan', 'lastScan', 'versions', 'disks', 'space', 'plan', 'stick', 'bios', 'backups', 'compareBackup', 'addBackupSource', 'settings', 'saveSettings', 'openPath'] as const
+export const API_METHODS = ['scan', 'lastScan', 'versions', 'disks', 'space', 'plan', 'stick', 'bios', 'backups', 'compareBackup', 'addBackupSource', 'settings', 'saveSettings', 'openPath', 'cancelJob'] as const

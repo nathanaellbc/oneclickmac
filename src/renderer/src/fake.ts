@@ -1,3 +1,4 @@
+import type { JobEvent, JobKind } from '../../shared/types'
 import type { Backup, BiosGuide, Catalog, Disk, DiskPlan, MacVersion, OcmApi, ScanResult, Settings, SpaceCandidate, StickStatus } from '../../shared/types'
 
 /** Read-only data recorded from the author's PC on 2026-12-16; used by `npm run dev:fake` and the UI tests. */
@@ -116,9 +117,33 @@ export const fakeSettings: Settings = { verbose: false, pickerTimeout: 20, keepI
 
 const later = <T>(v: T, ms = 300): Promise<T> => new Promise((r) => setTimeout(() => r(structuredClone(v)), ms))
 
+/** Fake changes: the same events a real job sends, on a timer. Nothing on the PC changes. */
+export function fakeJobs(step = 250): { on(cb: (e: JobEvent) => void): () => void; run<T>(kind: JobKind, lines: [JobEvent['type'], string, number?][], value: T): Promise<T>; cancel(): void } {
+  const subs = new Set<(e: JobEvent) => void>()
+  let stop = false
+  return {
+    on(cb) { subs.add(cb); return () => { subs.delete(cb) } },
+    async run(kind, lines, value) {
+      const job = `${kind}-fake-${Date.now()}`
+      stop = false
+      for (const [type, text, pct] of lines) {
+        await new Promise((r) => setTimeout(r, step))
+        if (stop) { subs.forEach((f) => f({ job, kind, type: 'failed', text: 'Stopped.' })); throw Object.assign(new Error('Stopped.'), { kind: 'app', reason: 'Stopped.' }) }
+        subs.forEach((f) => f(pct === undefined ? { job, kind, type, text } : { job, kind, type, text, pct }))
+      }
+      subs.forEach((f) => f({ job, kind, type: 'done', text: '' }))
+      return value
+    },
+    cancel() { stop = true }
+  }
+}
+
 export function makeFakeApi(delay = 300): OcmApi {
   let settings = structuredClone(fakeSettings)
+  const jobs = fakeJobs(delay)
   return {
+    onJob: (cb) => jobs.on(cb),
+    cancelJob: async () => jobs.cancel(),
     scan: () => later(fakeScan, delay),
     lastScan: () => later(fakeScan, delay),
     versions: () => later({ catalog: fakeCatalog, versions: fakeVersions }, delay),
