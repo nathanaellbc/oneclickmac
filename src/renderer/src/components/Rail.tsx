@@ -33,7 +33,7 @@ export function Rail(props: {
     <nav className="rail drag" aria-label="Install steps" ref={nav}>
       <span className="rail-ind sq" ref={ind} aria-hidden="true" />
       <div className="mark">
-        <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="13" fill="#1660ff" className="sq" /><circle cx="20" cy="20" r="9.5" fill="none" stroke="#fff" strokeWidth="3.2" /><circle cx="20" cy="20" r="3.4" fill="#c6f432" /></svg>
+        <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="13" fill="#1660ff" className="sq" /><circle cx="20" cy="20" r="9.5" fill="none" stroke="#fff" strokeWidth="3.2" /><circle cx="20" cy="20" r="3.4" fill="#fff" /></svg>
         <b>oneclickmac</b>
       </div>
       {props.steps.map(step)}
