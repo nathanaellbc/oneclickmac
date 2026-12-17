@@ -13,7 +13,7 @@ then type one command in Recovery. Done at Setup Assistant.
 [![macOS](https://img.shields.io/badge/macOS-15%20%E2%80%93%2026-000000?logo=apple&logoColor=white)](#how-it-works)
 [![Built on 1401](https://img.shields.io/badge/built%20on-1401-8a2be2)](https://github.com/nullmoth/1401)
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-lightgrey)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-207%20passing-2ea043)](#build-from-source)
+[![Tests](https://img.shields.io/badge/tests-232%20passing-2ea043)](#build-from-source)
 
 [**Download**](https://github.com/nathanaellbc/oneclickmac/releases) ·
 [How it works](#how-it-works) ·
