@@ -5,7 +5,8 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { parseChunklist, makeChunklist } from '../../src/main/chunklist'
-import { download, httpRange, httpAll } from '../../src/main/download'
+import { download, httpRange, httpAll, idleGuard, isNetworkTrouble, writeJsonAtomic } from '../../src/main/download'
+import { appError } from '../../src/shared/envelope'
 
 const CHUNK = 64 * 1024
 const file = Buffer.concat([Buffer.alloc(CHUNK, 1), Buffer.alloc(CHUNK, 2), Buffer.alloc(CHUNK / 2, 3)]) // 3 chunks, last one short
@@ -125,5 +126,33 @@ describe('downloading', () => {
     await download(opts(dest))
     expect(served.ranges[0]).toBe(`0-${file.length - 1}`)
     expect(readFileSync(dest).equals(file)).toBe(true)
+  })
+})
+
+describe('phase 3 fixes: what counts as network trouble, and a stalled connection', () => {
+  test('network trouble is retried; a full disk, a failed check or a stop is not', () => {
+    expect(isNetworkTrouble(appError('The connection to Apple closed early. Press Start again.'))).toBe(true)
+    expect(isNetworkTrouble(appError('The connection to Apple stalled: nothing arrived for 60 seconds.'))).toBe(true)
+    expect(isNetworkTrouble(appError('Apple’s server answered HTTP 503 for x.'))).toBe(true)
+    expect(isNetworkTrouble(new TypeError('fetch failed'))).toBe(true)
+    expect(isNetworkTrouble(Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }))).toBe(true)
+    expect(isNetworkTrouble(Object.assign(new Error('no space'), { code: 'ENOSPC' }))).toBe(false)
+    expect(isNetworkTrouble(Object.assign(new Error('denied'), { code: 'EPERM' }))).toBe(false)
+    expect(isNetworkTrouble(appError('Piece 3 of 9 failed Apple’s check twice.'))).toBe(false)
+    expect(isNetworkTrouble(new DOMException('aborted', 'AbortError'))).toBe(false)
+  })
+  test('a body that sends nothing for the idle time stops with a stalled error', async () => {
+    async function* stuck(): AsyncGenerator<Uint8Array> { yield new Uint8Array([1]); await new Promise(() => {}) }
+    const got: number[] = []
+    const t = Date.now()
+    await expect((async () => { for await (const c of idleGuard(stuck(), 150)) got.push(c.length) })()).rejects.toMatchObject({ reason: expect.stringMatching(/stalled/) })
+    expect(got).toEqual([1])
+    expect(Date.now() - t).toBeLessThan(2000)
+  })
+  test('the state file is replaced whole, never left half-written', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ocm-st-'))
+    writeJsonAtomic(join(dir, 's.json'), { url: 'u', verified: 3 })
+    expect(JSON.parse(readFileSync(join(dir, 's.json'), 'utf8'))).toEqual({ url: 'u', verified: 3 })
+    expect(existsSync(join(dir, 's.json.tmp'))).toBe(false)
   })
 })

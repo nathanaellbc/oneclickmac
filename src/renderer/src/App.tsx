@@ -1,5 +1,5 @@
 import './styles/app.css'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { OcmApi } from '../../shared/types'
 import { gb } from '../../shared/format'
@@ -24,7 +24,7 @@ export default function App({ api }: { api: OcmApi }): React.JSX.Element {
   const [log, setLog] = useState<LogLine[]>([])
   const [toastEl, toastRaw] = useToastState()
   const [sharedState, setSharedState] = useState<Omit<Shared, 'scan'>>({ version: null, macGB: 120, candidateId: null, settings: null })
-  const store = useRef(new Store()).current
+  const [store] = useState(() => new Store())
   const [scanRes] = useStoreRes(store, 'scan', loadScan(api))
   const [versionsRes] = useStoreRes(store, versionsKey(scanRes), () => api.versions())
   const shared: Shared = useMemo(() => ({ ...sharedState, scan: scanRes.value ?? null }), [sharedState, scanRes.value])
@@ -33,11 +33,13 @@ export default function App({ api }: { api: OcmApi }): React.JSX.Element {
   const toast = useCallback((m: string) => { toastRaw(m); note(m) }, [toastRaw, note])
   const setShared = useCallback((patch: Partial<Shared>) => setSharedState((s) => ({ ...s, ...patch })), [])
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- writes the activity log, an outside record, once per failed scan
     if (scanRes.status === 'error') note(`scan: ${scanRes.error.reason}`)
   }, [scanRes, note])
   useEffect(() => {
     const list = versionsRes.value?.versions
     if (!list) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- picks the recommended macOS once the list arrives; the user can change it after
     setSharedState((s) => (s.version && list.some((x) => x.allowed && x.productId === s.version!.productId) ? s : { ...s, version: list.find((x) => x.recommended) ?? null }))
   }, [versionsRes.value])
   const go = useCallback((id: ScreenId) => { setCurrent(id); setLogOpen(false) }, [])

@@ -1,4 +1,4 @@
-import type { InstallerState, JobEvent, JobKind } from '../../shared/types'
+import type { CatalogEntry, InstallerState, JobEvent, JobKind } from '../../shared/types'
 import type { Backup, BiosGuide, Catalog, Disk, DiskPlan, MacVersion, OcmApi, ScanResult, Settings, SpaceCandidate, StickStatus } from '../../shared/types'
 
 /** Read-only data recorded from the author's PC on 2026-12-16; used by `npm run dev:fake` and the UI tests. */
@@ -30,7 +30,7 @@ export const fakeScan: ScanResult = {
   ]
 }
 
-const entry = (name: string, version: string, build: string, darwin: number, productId: string, sizeBytes: number, sha1: string, path: string) => ({
+const entry = (name: string, version: string, build: string, darwin: number, productId: string, sizeBytes: number, sha1: string, path: string): CatalogEntry => ({
   name, version, build, darwin, productId, sizeBytes, sha1,
   url: `https://swcdn.apple.com/content/downloads/${path}/InstallAssistant.pkg`,
   integrityUrl: `https://swcdn.apple.com/content/downloads/${path}/InstallAssistant.pkg.integrityDataV1`

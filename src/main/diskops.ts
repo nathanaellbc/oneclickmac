@@ -18,6 +18,8 @@ export function findInstall(disks: Disk[]): Partition | null {
 }
 /** Deletes INSTALL after checking, in the same run, that it is still that exFAT INSTALL and that no exFAT MACOS is left. */
 export function removeInstallScript(disk: Disk, p: Partition): string {
+  // oneclickmac makes 20 GB minus 16 MB; the Hackintosh-Kit made exactly 20 GB. Anything else isn't ours to delete.
+  if (p.size < 19 * 1024 ** 3 || p.size > 21 * 1024 ** 3) throw appError(`That partition (${(p.size / 1024 ** 3).toFixed(1)} GB) isn’t the 20 GB INSTALL partition oneclickmac makes, so it stays. Nothing was changed.`)
   return [
     `$p = Get-Partition -DiskNumber ${disk.number} -PartitionNumber ${p.number} -ErrorAction SilentlyContinue`,
     `if (-not $p -or $p.Size -ne ${p.size} -or $p.GptType -ne '${BASIC_GUID}') { throw 'Partition ${p.number} on disk ${disk.number} is not the INSTALL partition any more. Nothing was changed.' }`,
@@ -48,6 +50,7 @@ export function diskScript(plan: DiskPlan, disks: Disk[]): string {
   }
   const lines: string[] = [
     `$d = Get-Disk -Number ${n}`,
+    ...(d.uid ? [`if ($d.UniqueId -ne ${q(d.uid)}) { throw 'Disk ${n} is a different disk now (its id changed). Nothing was changed.' }`] : []),
     `if (-not $d -or $d.PartitionStyle -ne 'GPT' -or $d.BusType -in @('USB', 'SD', 'MMC', '1394') -or $d.IsReadOnly -or $d.IsOffline -or $d.Size -ne ${d.size}) { throw 'Disk ${n} changed since the plan was made. Nothing was changed.' }`,
     `function Assert-Part($num, $type, $size) {`,
     `  $p = Get-Partition -DiskNumber ${n} -PartitionNumber $num -ErrorAction SilentlyContinue`,

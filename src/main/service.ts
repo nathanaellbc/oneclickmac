@@ -1,9 +1,10 @@
-import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs'
+import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'fs'
+import { copyFile } from 'fs/promises'
 import { pipeline } from 'stream/promises'
 import { dirname, join, resolve } from 'path'
 import type { Backup, CatalogEntry, Disk, InstallerState, OcmApi, ScanResult, Settings } from '../shared/types'
 import { gb } from '../shared/format'
-import { download as fetchPkg, sha1File, type AllGet, type RangeGet } from './download'
+import { download as fetchPkg, isNetworkTrouble, sha1File, STOPPED, type AllGet, type RangeGet } from './download'
 import { appError, type AppError } from '../shared/envelope'
 import { loadCatalog } from './catalog'
 import { findSpace, makePlan } from './plan'
@@ -53,11 +54,6 @@ const stamp = (): string => new Date().toISOString().slice(0, 16).replace(/[T:]/
 const PKG = 'InstallAssistant.pkg', MARKER = 'InstallAssistant.ocm.json'
 const KEEP_SPARE = 5 * 1024 ** 3
 const RETRIES = 5
-/** Network trouble is retried; a failed check, a full disk or a stop is not. */
-const retryable = (e: unknown): boolean => {
-  const r = (e as { reason?: unknown })?.reason
-  return typeof r !== 'string' || /closed early|HTTP 5\d\d/.test(r)
-}
 export type Service = Omit<OcmApi, 'minimize' | 'close' | 'onJob'>
 
 /** The macOS versions 1401 is always asked about after a scan; every newer one in Apple's catalog is asked too. */
@@ -164,7 +160,9 @@ export function makeService(d: ServiceDeps): Service {
     if (free < v.sizeBytes + KEEP_SPARE) { say('text', `No copy kept: the drive with oneclickmac’s data has ${gb(free)} free, and a copy needs ${gb(v.sizeBytes + KEEP_SPARE)} with room to spare.`); return }
     mkdirSync(cacheDir, { recursive: true })
     say('step', 'Keeping a copy for next time')
-    await pipeline(createReadStream(join(root, PKG)), createWriteStream(join(cacheDir, `InstallAssistant-${v.version}-${v.build}.pkg`)))
+    const keep = join(cacheDir, `InstallAssistant-${v.version}-${v.build}.pkg`)
+    await pipeline(createReadStream(join(root, PKG)), createWriteStream(`${keep}.part`))
+    renameSync(`${keep}.part`, keep)
     say('ok', 'Copy kept')
   }
   const progress = (say: Say): ((done: number, total: number) => void) => {
@@ -277,7 +275,7 @@ export function makeService(d: ServiceDeps): Service {
       let target = String(p)
       if (/^(\\\\|\/\/)/.test(target)) throw appError('oneclickmac doesn’t open network folders.')
       if (target.toLowerCase() === LOGS_TOKEN) { target = d.data('logs'); mkdirSync(target, { recursive: true }) }
-      let dir = false
+      let dir: boolean
       try { dir = statSync(target).isDirectory() } catch { dir = false }
       if (!dir) throw appError(`oneclickmac only opens folders, and this isn’t one: ${target}`)
       await d.open(target)
@@ -317,11 +315,11 @@ export function makeService(d: ServiceDeps): Service {
           const files = walkFiles(b.path).filter((f) => f !== MANIFEST)
           if (!files.length) throw appError('The backup folder is empty now, so nothing could be copied. The stick is erased; restore again from another backup.')
           say('step', `Copying ${files.length} files from ${b.label}`)
-          files.forEach((f, i) => {
+          for (const [i, f] of files.entries()) {
             mkdirSync(dirname(join(root, f)), { recursive: true })
-            copyFileSync(join(b.path, f), join(root, f))
+            await copyFile(join(b.path, f), join(root, f)) // async: the window keeps responding during a 1 GB copy
             if (i % 10 === 9 || i === files.length - 1) say('progress', `${i + 1} of ${files.length} files`, Math.round(((i + 1) / files.length) * 100))
-          })
+          }
           say('step', 'Reading every file back (SHA-256)')
           const cmp = compare(await manifest(root), await manifest(b.path))
           if (cmp.mismatched.length) throw appError(`${cmp.mismatched.length} files on the stick differ from the backup after copying (${cmp.mismatched.slice(0, 3).join(', ')}). The stick may be failing; try another one.`)
@@ -359,7 +357,7 @@ export function makeService(d: ServiceDeps): Service {
         if (o.source === 'fresh') await backUp(root, `fresh-darwin${o.darwin}`, say)
         disksCache = null
         const list = await backups()
-        return stickStatus(await freshDisks(), o.source === 'backup' ? list.find((x) => x.id === o.backupId) : list[0], d.driveRoot)
+        return stickStatus(await freshDisks(), o.source === 'backup' ? list.find((x) => x.id === o.backupId) : list[0], d.driveRoot, disk.Number)
       })
     },
     restart(toFirmware) {
@@ -410,9 +408,11 @@ export function makeService(d: ServiceDeps): Service {
             await fetchPkg({ url: v.url, integrityUrl: v.integrityUrl, sizeBytes: v.sizeBytes, sha1: v.sha1, dest, getRange: d.getRange, getAll: d.getAll, signal, onProgress: progress(say), onStep: (t) => say('step', t) })
             break
           } catch (e) {
-            if (signal.aborted || !retryable(e) || tries >= RETRIES) throw e
+            if (signal.aborted) throw appError(STOPPED)
+            if (!isNetworkTrouble(e) || tries >= RETRIES) throw e
             say('text', `The connection dropped (${(e as Error).message}). Picking up again in 5 seconds (${tries + 1} of ${RETRIES}).`)
             await d.sleep(5000)
+            if (signal.aborted) throw appError(STOPPED)
           }
         }
         say('ok', `Every piece and the whole file match Apple’s catalog`)
@@ -435,10 +435,18 @@ export function makeService(d: ServiceDeps): Service {
         if (!v) throw appError('That file’s SHA-1 matches nothing in Apple’s catalog. It may be damaged or changed; download it instead.')
         say('ok', `It is ${v.name} ${v.version} (${v.build}), unchanged`)
         const root = d.driveRoot(p.letter)
-        if (d.freeBytes(root) < size) throw appError(`INSTALL (${p.letter}:) has only ${gb(d.freeBytes(root))} free; this file needs ${gb(size)}.`)
+        // The old installer and any unfinished download are replaced, so their space counts as free.
+        const freed = [PKG, `${PKG}.part`].reduce((n, f) => { try { return n + statSync(join(root, f)).size } catch { return n } }, 0)
+        const free = d.freeBytes(root) + freed
+        if (free < size) throw appError(`INSTALL (${p.letter}:) has only ${gb(free)} free; this file needs ${gb(size)}.`)
         say('step', 'Copying it onto INSTALL')
         rmSync(join(root, MARKER), { force: true })
-        await pipeline(createReadStream(file), createWriteStream(join(root, PKG)), { signal })
+        rmSync(join(root, `${PKG}.part`), { force: true })
+        await pipeline(createReadStream(file), createWriteStream(join(root, `${PKG}.copy`)), { signal })
+        say('step', 'Checking the copy on INSTALL (SHA-1)')
+        const copied = await sha1File(join(root, `${PKG}.copy`), (n) => progress(say)(n, size), signal)
+        if (copied !== sha) { rmSync(join(root, `${PKG}.copy`), { force: true }); throw appError('The copy on INSTALL doesn’t match the file you picked. It was deleted; INSTALL may be failing, so try again.') }
+        renameSync(join(root, `${PKG}.copy`), join(root, PKG))
         await afterInstaller(root, v, say)
         return installerState()
       })

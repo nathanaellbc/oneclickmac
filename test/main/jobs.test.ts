@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { Jobs, closeWarning } from '../../src/main/jobs'
+import { elevatedFromGroups } from '../../src/main/admin'
 import { encodeCommand, runPowerShellScript, wrapScript } from '../../src/main/pswrite'
 import type { JobEvent } from '../../src/shared/types'
 
@@ -66,5 +67,14 @@ describe('closing the window during a job', () => {
   test('refused while a disk, stick or clean-up job runs; allowed otherwise', () => {
     for (const k of ['disk', 'stick', 'cleanup'] as const) expect(closeWarning(k)).toMatch(/Don’t close oneclickmac/)
     for (const k of [null, 'download', 'backup', 'restart'] as const) expect(closeWarning(k)).toBeNull()
+  })
+})
+
+describe('phase 3 fixes: who is an administrator', () => {
+  test('elevated means the high mandatory level is in the token, whatever services run', () => {
+    expect(elevatedFromGroups('Mandatory Label\\High Mandatory Level   Label   S-1-16-12288')).toBe(true)
+    expect(elevatedFromGroups('Mandatory Label\\Medium Mandatory Level Label   S-1-16-8192')).toBe(false)
+    expect(elevatedFromGroups('Mandatory Label\\System Mandatory Level Label   S-1-16-16384')).toBe(true)
+    expect(elevatedFromGroups('')).toBe(false)
   })
 })

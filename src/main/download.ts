@@ -16,6 +16,40 @@ export interface DownloadOpts {
 }
 
 export const STOPPED = 'Stopped. The download picks up from here next time.'
+const STALL_MS = 60_000
+/** Problems on this PC (a full or locked disk), never worth retrying as a dropped connection. */
+const LOCAL = new Set(['ENOSPC', 'EPERM', 'EACCES', 'EROFS', 'EIO', 'EBUSY', 'EMFILE', 'ENFILE', 'EISDIR', 'ENOTDIR'])
+
+/** Whether an error is network trouble that may go away by trying again. */
+export function isNetworkTrouble(e: unknown): boolean {
+  const r = (e as { reason?: unknown })?.reason
+  if (typeof r === 'string') return /closed early|stalled|HTTP 5\d\d/.test(r)
+  if ((e as { name?: string })?.name === 'AbortError') return false
+  const code = (e as { code?: unknown })?.code
+  return !(typeof code === 'string' && LOCAL.has(code))
+}
+
+/** Passes the body through, but gives up when nothing arrives for `ms` (a connection that stays open and sends nothing). */
+export async function* idleGuard(body: AsyncIterable<Uint8Array>, ms = STALL_MS): AsyncGenerator<Uint8Array> {
+  const it = body[Symbol.asyncIterator]()
+  try {
+    for (;;) {
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const stall = new Promise<never>((_, no) => { timer = setTimeout(() => no(appError(`The connection to Apple stalled: nothing arrived for ${Math.round(ms / 1000)} seconds.`)), ms) })
+      try {
+        const r = await Promise.race([it.next(), stall])
+        if (r.done) return
+        yield r.value
+      } finally { clearTimeout(timer) }
+    }
+  } finally { void it.return?.() }
+}
+
+/** Writes JSON to a temp file and renames it over the old one, so a crash never leaves half a file. */
+export function writeJsonAtomic(file: string, value: unknown): void {
+  writeFileSync(`${file}.tmp`, JSON.stringify(value))
+  renameSync(`${file}.tmp`, file)
+}
 
 /** One request from `start` to the end; Apple's CDN must answer with exactly that part (206), or nothing is kept. */
 export const httpRange: RangeGet = async (url, start, end, signal) => {
@@ -25,7 +59,7 @@ export const httpRange: RangeGet = async (url, start, end, signal) => {
     throw appError(`Apple’s server didn’t send the part asked for (HTTP ${r.status}, it ignored the byte range). Nothing bad was kept; try again later.`)
   }
   if (!r.body) throw appError('Apple’s server sent an empty answer.')
-  return r.body as unknown as AsyncIterable<Uint8Array>
+  return idleGuard(r.body as unknown as AsyncIterable<Uint8Array>)
 }
 export const httpAll: AllGet = async (url, signal) => {
   const r = await fetch(url, { signal: signal ?? AbortSignal.timeout(60_000) })
@@ -69,7 +103,7 @@ export async function download(o: DownloadOpts): Promise<void> {
   try {
     if (fstatSync(fd).size < (chunks[verified]?.offset ?? total)) verified = 0
     ftruncateSync(fd, chunks[verified]?.offset ?? total)
-    const save = (): void => { fsyncSync(fd); writeFileSync(stateFile, JSON.stringify({ url: o.url, verified })) }
+    const save = (): void => { fsyncSync(fd); writeJsonAtomic(stateFile, { url: o.url, verified }) }
     save()
     o.onProgress?.(chunks[verified]?.offset ?? total, total)
     const failed = new Map<number, number>()

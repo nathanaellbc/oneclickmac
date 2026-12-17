@@ -1,6 +1,6 @@
 export type PartKind = 'efi' | 'msr' | 'ntfs' | 'apfs' | 'fat32' | 'exfat' | 'recovery' | 'other'
 export interface Partition { disk: number; number: number; letter?: string; kind: PartKind; label?: string; offset: number; size: number; free?: number; bitlocker?: boolean }
-export interface Disk { number: number; model: string; bus: string; style: 'GPT' | 'MBR' | 'RAW'; size: number; isSystem: boolean; isBoot: boolean; offline?: boolean; readOnly?: boolean; partitions: Partition[] }
+export interface Disk { number: number; /** Windows' UniqueId for the disk, when it has one. */ uid?: string; model: string; bus: string; style: 'GPT' | 'MBR' | 'RAW'; size: number; isSystem: boolean; isBoot: boolean; offline?: boolean; readOnly?: boolean; partitions: Partition[] }
 export type SpaceKind = 'reuse-apfs' | 'gap' | 'shrink' | 'none'
 export interface SpaceCandidate { id: string; disk: number; kind: SpaceKind; title: string; detail: string; availableGB: number; blockedReason?: string; partitions?: number[]; growsPartition?: number; /** Where the free run starts, in bytes (old macOS space and gaps). */ offset?: number }
 export type DiskOp =

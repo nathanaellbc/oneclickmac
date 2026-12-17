@@ -2,10 +2,10 @@ import { readFileSync } from 'fs'
 import { describe, expect, test } from 'vitest'
 import { parseDisks } from '../../src/main/disks'
 import { findSpace, makePlan } from '../../src/main/plan'
-import { diskScript, APFS_GUID, BASIC_GUID } from '../../src/main/diskops'
+import { diskScript, removeInstallScript, APFS_GUID, BASIC_GUID } from '../../src/main/diskops'
 import type { Disk, DiskPlan } from '../../src/shared/types'
 
-const disks = parseDisks(JSON.parse(readFileSync('test/fixtures/disks.json', 'utf8').replace(/^﻿/, '')))
+const disks = parseDisks(JSON.parse(readFileSync('test/fixtures/disks.json', 'utf8').replace(/^\uFEFF/, '')))
 const G = 1024 ** 3, M = 1024 ** 2
 const d0 = disks.find((d) => d.number === 0)!
 const reusePlan = (gb = 120): DiskPlan => makePlan(findSpace(disks).find((x) => x.kind === 'reuse-apfs')!, disks, gb)
@@ -83,5 +83,23 @@ describe('refusals, whatever the plan says', () => {
   test('never deletes anything but APFS', () => {
     const plan: DiskPlan = { ops: [{ op: 'delete', disk: 0, partition: 3, label: 'C', sizeGB: 257 }], confirmWord: 'ERASE', macGB: 60, installGB: 20, backToWindowsGB: 0, bitlockerWarning: false }
     expect(() => diskScript(plan, disks)).toThrow(/only old macOS \(APFS\) partitions/)
+  })
+})
+
+describe('phase 3 fixes: the disk is checked by its id too', () => {
+  test('a known disk id must still match, in the first check before anything changes', () => {
+    const raw = JSON.parse(readFileSync('test/fixtures/disks.json', 'utf8').replace(/^\uFEFF/, ''))
+    raw.disks = raw.disks.map((d: { Number: number }) => ({ ...d, UniqueId: d.Number === 0 ? 'NVME-ADATA-123' : '' }))
+    const ds = parseDisks(raw)
+    expect(ds.find((d) => d.number === 0)!.uid).toBe('NVME-ADATA-123')
+    const s = diskScript(makePlan(findSpace(ds).find((x) => x.kind === 'reuse-apfs')!, ds, 120), ds)
+    expect(at(s, "$d.UniqueId -ne 'NVME-ADATA-123'")).toBeLessThan(at(s, 'function Assert-Part'))
+    expect(diskScript(reusePlan(), disks)).not.toContain('$d.UniqueId')
+  })
+  test('INSTALL is removed only when it is the 20 GB one (oneclickmac’s or the Hackintosh-Kit’s)', () => {
+    const inst = (size: number) => ({ disk: 0, number: 6, kind: 'exfat' as const, label: 'INSTALL', offset: 0, size })
+    expect(() => removeInstallScript(d0, inst(50 * G))).toThrow(/isn’t the 20 GB INSTALL/)
+    expect(removeInstallScript(d0, inst(20 * G))).toContain('Remove-Partition')
+    expect(removeInstallScript(d0, inst(20 * G - 16 * M))).toContain('Remove-Partition')
   })
 })

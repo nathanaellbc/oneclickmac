@@ -4,7 +4,7 @@ import { parseDisks } from '../../src/main/disks'
 import { findSpace, makePlan } from '../../src/main/plan'
 import type { Disk } from '../../src/shared/types'
 
-const raw = JSON.parse(readFileSync('test/fixtures/disks.json', 'utf8').replace(/^﻿/, ''))
+const raw = JSON.parse(readFileSync('test/fixtures/disks.json', 'utf8').replace(/^\uFEFF/, ''))
 const disks = parseDisks(raw)
 const G = 1024 ** 3
 const reuse = () => findSpace(disks).find((x) => x.kind === 'reuse-apfs')!

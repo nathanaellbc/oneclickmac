@@ -11,7 +11,7 @@ export function runPowerShellJson<T>(scriptPath: string, args: string[] = []): P
       if (stderr.trim()) appendLog('ps', stderr.trim())
       if (err) return reject(appError(`PowerShell failed: ${stderr.trim() || err.message}`))
       try {
-        resolve(JSON.parse(stdout.replace(/^﻿/, '')) as T)
+        resolve(JSON.parse(stdout.replace(/^\uFEFF/, '')) as T)
       } catch {
         reject(appError('PowerShell returned something that is not JSON.'))
       }

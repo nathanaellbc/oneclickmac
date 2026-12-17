@@ -9,6 +9,7 @@ import { parseDisks } from '../../src/main/disks'
 import * as plist from 'plist'
 import { CATALOG_URL } from '../../src/main/catalog'
 import { makeBackup } from '../../src/main/backups'
+import { STOPPED } from '../../src/main/download'
 import { Jobs } from '../../src/main/jobs'
 import { makeChunklist } from '../../src/main/chunklist'
 import { createHash } from 'crypto'
@@ -189,7 +190,7 @@ describe('before any scan', () => {
 describe('making room for real', () => {
   const G = 1024 ** 3
   function room(over: Partial<ServiceDeps> = {}) {
-    let current = structuredClone(disks)
+    const current = structuredClone(disks)
     const scripts: string[] = []
     const s = setup({
       readDisks: async () => structuredClone(current),
@@ -303,6 +304,27 @@ describe('downloading macOS onto INSTALL', () => {
     expect(existsSync(join(data, 'cache', 'InstallAssistant-15.8.4-24H326.pkg'))).toBe(false)
   })
 
+  test('Stop while waiting to retry says Stopped, not a raw error', async () => {
+    let svcRef: { cancelJob(): Promise<void> } | null = null
+    const { svc } = dl({ getRange: async () => { throw Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }) }, sleep: async () => { await svcRef!.cancelJob() } })
+    svcRef = svc
+    await expect(svc.download('142-73801')).rejects.toMatchObject({ reason: STOPPED })
+  })
+  test('a full disk is not retried as a dropped connection', async () => {
+    let waits = 0
+    const { svc } = dl({ getRange: async () => { throw Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' }) }, sleep: async () => { waits++ } })
+    await expect(svc.download('142-73801')).rejects.toBeDefined()
+    expect(waits).toBe(0)
+  })
+  test('I already have it: the space the old installer frees counts, and the copy is checked again', async () => {
+    const file = join(tree({ 'InstallAssistant.pkg': '' }), 'InstallAssistant.pkg')
+    writeFileSync(file, pkg)
+    const { svc, install } = dl({ pickFile: async () => file, freeBytes: (p) => (p.startsWith(install) ? 100 : 100 * 1024 ** 3) })
+    writeFileSync(join(install, 'InstallAssistant.pkg'), Buffer.alloc(pkg.length))
+    const st = await svc.useLocalInstaller()
+    expect(st?.ready?.productId).toBe('142-73801')
+    expect(readFileSync(join(install, 'InstallAssistant.pkg')).equals(pkg)).toBe(true)
+  })
   test('a dropped connection is picked up again automatically', async () => {
     let calls = 0
     const { svc, install } = dl({ getRange: async (_u, a, b) => { calls++; if (calls === 1) return (async function* () { yield pkg.subarray(a, a + 1000); throw new Error('socket hang up') })(); return [pkg.subarray(a, b + 1)] }, sleep: async () => {} })

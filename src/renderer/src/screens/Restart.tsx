@@ -11,6 +11,7 @@ export const COMMAND = 'sh /Volumes/1401/mac-install.sh'
 const VENDOR: Record<string, string> = { ASROCK: 'ASRock', ASUS: 'ASUS', ASUSTEK: 'ASUS', GIGABYTE: 'Gigabyte', MSI: 'MSI', 'MICRO-STAR': 'MSI', DELL: 'Dell', HP: 'HP', LENOVO: 'Lenovo' }
 const Keys = ({ k }: { k: string }): React.JSX.Element => <>{k.split(' or ').map((x, i) => <span key={x}>{i ? ' or ' : ''}<span className="kbd">{x}</span></span>)}</>
 
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- one inferred shape shared by RestartMain and RestartSide
 function useSteps() {
   const [scan] = useScan()
   const [bios, reloadBios] = useBios()

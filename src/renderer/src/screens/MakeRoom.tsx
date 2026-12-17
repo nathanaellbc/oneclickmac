@@ -20,6 +20,7 @@ export function installPartition(disks?: Disk[]): { letter?: string; disk: numbe
   return null
 }
 
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- one inferred shape shared by RoomMain and RoomSide
 function useRoom() {
   const { api, shared } = useApp()
   const [space, reloadSpace] = useRes('space', () => api.space())
@@ -43,9 +44,9 @@ function useRoom() {
 function usePlan(id: string | null, mac: number): DiskPlan | null {
   const { api } = useApp()
   const [r] = useRes(id ? `plan:${id}:${mac}` : null, () => api.plan(id!, mac))
-  const last = useRef<DiskPlan | null>(null)
-  if (r.status === 'ok') last.current = r.value
-  return id ? last.current : null
+  const [last, setLast] = useState<DiskPlan | null>(null)
+  if (r.status === 'ok' && r.value !== last) setLast(r.value) // React's "adjust state while rendering" pattern
+  return id ? (r.status === 'ok' ? r.value : last) : null
 }
 
 export function RoomMain(): React.JSX.Element {

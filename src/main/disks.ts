@@ -3,7 +3,7 @@ import type { Disk, PartKind, Partition } from '../shared/types'
 import { runPowerShellJson } from './ps'
 
 export interface RawDisks {
-  disks: { Number: number; FriendlyName: string; BusType: string; PartitionStyle: string; Size: number; IsSystem: boolean; IsBoot: boolean; IsOffline: boolean; IsReadOnly: boolean }[]
+  disks: { Number: number; UniqueId?: string | null; FriendlyName: string; BusType: string; PartitionStyle: string; Size: number; IsSystem: boolean; IsBoot: boolean; IsOffline: boolean; IsReadOnly: boolean }[]
   partitions: { DiskNumber: number; PartitionNumber: number; DriveLetter: string | null; GptType: string | null; MbrType: number | null; Type: string; Offset: number; Size: number }[]
   volumes: { DriveLetter: string; FileSystemLabel: string; FileSystem: string; Size: number; SizeRemaining: number }[]
   bitlocker: { MountPoint: string; ProtectionStatus: string | number; VolumeStatus: string | number }[]
@@ -32,6 +32,7 @@ export function parseDisks(raw: RawDisks): Disk[] {
   return arr(raw.disks)
     .map((d): Disk => ({
       number: d.Number,
+      ...((d.UniqueId ?? '').trim() ? { uid: (d.UniqueId ?? '').trim() } : {}),
       model: d.FriendlyName,
       bus: d.BusType,
       style: d.PartitionStyle === 'GPT' ? 'GPT' : d.PartitionStyle === 'MBR' ? 'MBR' : 'RAW',

@@ -11,16 +11,17 @@ const HARD_DRIVE_BYTES = 256 * 1024 ** 3
 const usb = (d: Disk): boolean => /usb|sd/i.test(d.bus)
 
 /** The 1401 stick: a FAT32 volume labelled "1401" on a USB disk. Only reads. */
-export function findStick(disks: Disk[]): { letter: string; disk: number } | null {
-  for (const d of disks.filter(usb)) {
+export function findStick(disks: Disk[], prefer?: number): { letter: string; disk: number } | null {
+  const order = disks.filter(usb).sort((a, b) => (a.number === prefer ? -1 : 0) - (b.number === prefer ? -1 : 0))
+  for (const d of order) {
     const p = d.partitions.find((x) => x.kind === 'fat32' && x.letter && x.label?.toUpperCase() === STICK_LABEL)
     if (p) return { letter: p.letter!, disk: d.number }
   }
   return null
 }
 
-export async function stickStatus(disks: Disk[], backup: Backup | undefined, rootOf: (letter: string) => string = (l) => `${l}:\\`): Promise<StickStatus> {
-  const found = findStick(disks)
+export async function stickStatus(disks: Disk[], backup: Backup | undefined, rootOf: (letter: string) => string = (l) => `${l}:\\`, prefer?: number): Promise<StickStatus> {
+  const found = findStick(disks, prefer)
   const others = disks.filter((d) => usb(d) && d.number !== found?.disk).map((d) => ({
     model: d.model, sizeBytes: d.size,
     why: d.size > HARD_DRIVE_BYTES ? 'It’s larger than any USB stick and may hold your files.' : 'It isn’t a 1401 stick (no FAT32 volume named 1401), so it’s left alone.'

@@ -94,3 +94,11 @@ describe('settings', () => {
     expect(loadSettings(f)).toEqual(DEFAULT_SETTINGS)
   })
 })
+
+describe('phase 3 fixes: two 1401 sticks', () => {
+  test('the stick just written is the one reported, when its disk is named', () => {
+    const second = { ...stick(), number: 5, partitions: stick().partitions.map((p) => ({ ...p, disk: 5, letter: 'K' })) }
+    expect(findStick([ssd, hdd, stick(), second])).toEqual({ letter: 'D', disk: 2 })
+    expect(findStick([ssd, hdd, stick(), second], 5)).toEqual({ letter: 'K', disk: 5 })
+  })
+})

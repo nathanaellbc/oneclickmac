@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 export const reduceMotion = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 export const easeOut = (t: number): number => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t))
@@ -32,7 +32,8 @@ export function useSlider(
   deps: unknown[]
 ): void {
   const move = useRef<() => void>(() => {})
-  move.current = () => {
+  // The latest measuring function, set before the effects below run (layout effects run first).
+  useLayoutEffect(() => { move.current = () => {
     const g = group.current, i = ind.current
     if (!g || !i) return
     const b = g.querySelector<HTMLElement>(selector)
@@ -40,7 +41,7 @@ export function useSlider(
     i.style.opacity = '1'
     if (axis === 'y') { i.style.height = `${b.offsetHeight}px`; i.style.transform = `translateY(${b.offsetTop}px)` }
     else { i.style.width = `${b.offsetWidth}px`; i.style.transform = `translateX(${b.offsetLeft}px)` }
-  }
+  } })
   useEffect(() => { move.current() }, deps) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const g = group.current
