@@ -18,16 +18,16 @@ export function WriteStickSheet(p: { backupId?: string; onClose(): void }): Reac
   // Until the user picks, a working backup wins over a fresh build (the list may still be loading).
   const [picked, setSource] = useState<'backup' | 'fresh' | null>(p.backupId ? 'backup' : null)
   const source: 'backup' | 'fresh' = picked ?? (backups.length ? 'backup' : 'fresh')
-  const [backupId, setBackupId] = useState<string | undefined>(p.backupId)
+  const backupId = p.backupId ?? backups[0]?.id
   useEffect(() => {
     api.usbDisks().then((l) => { setDisks(l); const ok = l.filter((d) => !d.why.length); setNum((n) => n ?? (ok.length === 1 ? ok[0].number : null)) }, (e) => { toast(e?.reason ?? String(e)); p.onClose() })
   }, [api]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!backupId && backups[0]) setBackupId(backups[0].id) }, [backups, backupId])
   const disk = disks?.find((d) => d.number === num)
   const b = backups.find((x) => x.id === backupId)
 
   const steps = (
     <>
+      <b className="pick-h">Stick to erase</b>
       <div className="pick" role="radiogroup" aria-label="USB stick to erase">
         {disks === null ? <p className="small">Reading the USB drives…</p> : null}
         {disks?.length === 0 ? <p className="small">No USB drive is plugged in.</p> : null}
@@ -39,6 +39,7 @@ export function WriteStickSheet(p: { backupId?: string; onClose(): void }): Reac
           </button>
         ))}
       </div>
+      <b className="pick-h">What goes on it</b>
       <div className="pick" role="radiogroup" aria-label="What goes on the stick">
         <button className="choice sq" role="radio" aria-checked={source === 'backup'} aria-disabled={!backups.length || undefined} onClick={() => { if (backups.length) setSource('backup') }}>
           <b><Icon name="backup" />Your working EFI{b ? `: ${b.label}` : ''}</b>

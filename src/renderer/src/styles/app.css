@@ -354,3 +354,4 @@ table.hw { width: 100%; border-collapse: collapse; }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(14px) scale(.985) } }
 .pick { display: flex; flex-direction: column; gap: 8px; }
 .sheet .choice { text-align: left; }
+.pick-h { font-size: 12px; font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; margin-top: 4px; }

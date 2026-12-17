@@ -295,3 +295,21 @@ describe('phase 2: removing INSTALL', () => {
     expect(words).toEqual(['REMOVE'])
   })
 })
+
+describe('phase 2: when a change stops', () => {
+  test('the sheet says Stopped with the reason, and Close is offered', async () => {
+    const reason = 'Disk 2 is not the USB stick you picked any more. Nothing was erased.'
+    const { user, open } = setup({ writeStick: async () => { throw Object.assign(new Error('x'), { kind: 'app', reason }) } })
+    await open(/USB stick/)
+    await user.click(await screen.findByRole('button', { name: /Erase and rewrite/ }))
+    const dialog = await screen.findByRole('dialog')
+    await within(dialog).findByRole('radio', { name: /SanDisk/ })
+    await user.click(within(dialog).getByRole('checkbox'))
+    await user.type(within(dialog).getByLabelText(/Type ERASE/), 'ERASE')
+    await user.click(within(dialog).getByRole('button', { name: 'Erase and write' }))
+    expect(await within(dialog).findByText(reason)).toBeInTheDocument()
+    expect(within(dialog).getByText('Stopped')).toBeInTheDocument()
+    await user.click(within(dialog).getAllByRole('button', { name: 'Close' }).at(-1)!)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
