@@ -18,6 +18,8 @@ interface Props {
   /** Boxes that must be ticked first (a BitLocker key, unplugging other sticks). */
   checks?: Check[]
   runLabel: string
+  /** Why Run can't be pressed yet (nothing picked). */
+  blocked?: string
   /** A step that can stop safely part-way (a download) shows Stop while it runs. */
   stoppable?: boolean
   run(word: string, checked: Record<string, boolean>): Promise<unknown>
@@ -52,7 +54,7 @@ export function Confirm(p: Props): React.JSX.Element | null {
   const input = useRef<HTMLInputElement>(null)
   const result = useRef<unknown>(null)
   const host = document.querySelector('.app')
-  const ready = (!p.word || typed.trim() === p.word) && (p.checks ?? []).every((c) => checked[c.id])
+  const ready = !p.blocked && (!p.word || typed.trim() === p.word) && (p.checks ?? []).every((c) => checked[c.id])
   useEffect(() => { input.current?.focus() }, [])
   useEffect(() => {
     const k = (e: KeyboardEvent): void => { if (e.key === 'Escape' && state !== 'running') p.onClose() }
@@ -91,6 +93,7 @@ export function Confirm(p: Props): React.JSX.Element | null {
                 <input ref={input} className="sq" value={typed} spellCheck={false} autoComplete="off" aria-label={`Type ${p.word} to go ahead`} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') go() }} />
               </label>
             ) : null}
+            {p.blocked ? <p className="small" style={{ margin: 0 }}>{p.blocked}</p> : null}
             <div className="actions"><button className="btn sq" onClick={p.onClose}>Cancel</button><button className="go sq" disabled={!ready} onClick={go}>{p.runLabel}<Icon name="arrow" /></button></div>
           </>
         ) : (

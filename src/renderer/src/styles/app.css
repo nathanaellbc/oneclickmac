@@ -352,3 +352,5 @@ table.hw { width: 100%; border-collapse: collapse; }
 .go:disabled { opacity: .45; transform: none; }
 @keyframes sheet-fade { from { opacity: 0 } }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(14px) scale(.985) } }
+.pick { display: flex; flex-direction: column; gap: 8px; }
+.sheet .choice { text-align: left; }

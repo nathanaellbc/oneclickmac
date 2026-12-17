@@ -50,6 +50,15 @@ export function runEngine(cfg: EngineConfig, args: string[], onLine?: (l: string
   })
 }
 
+/** 1401's own USB disk list (`p1401.usbwriter` with no arguments prints it as JSON). */
+export async function usbList(cfg: EngineConfig): Promise<import('./stickwrite').UsbDisk[]> {
+  const r = await runEngine(cfg, ['-m', 'p1401.usbwriter'])
+  const i = r.out.indexOf('[')
+  try { if (r.code === 0 && i >= 0) return JSON.parse(r.out.slice(i)) } catch { /* below */ }
+  const e = planResult(null, r.code, r.out) as AppError
+  throw appError(`1401 couldn’t list the USB disks: ${e.reason}`, 'engine', e.where)
+}
+
 export interface PlanResult { ok: true; macos_version: string; smbios: string; notices: string[]; decisions: { prompt: string; answer: string }[]; hardware_summary: Record<string, unknown>; kexts: string[]; disabled_devices: Record<string, string>; bios_requirements: string[]; needs_oclp: boolean }
 
 /** The engine's own reason, never a guess: the JSON error, else the STOP line, else the last line it printed. */

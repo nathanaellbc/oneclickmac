@@ -38,6 +38,7 @@ function setup(over: Partial<ServiceDeps> = {}) {
     resource: () => '',
     sleep: async () => {},
     pickFile: async () => null,
+    usbList: async () => [],
     ...over
   }
   return { svc: makeService(deps), opened, data }
@@ -306,4 +307,79 @@ describe('downloading macOS onto INSTALL', () => {
     expect(calls).toBe(2)
     expect(readFileSync(join(install, 'InstallAssistant.pkg')).equals(pkg)).toBe(true)
   })
+})
+
+describe('writing the stick', () => {
+  const engine = { python: process.execPath, cwd: process.cwd(), pre: [join('test', 'fixtures', 'fake-engine.mjs')] }
+  const usb = { Number: 2, FriendlyName: 'USB SanDisk 3.2Gen1', SerialNumber: 'S1', UniqueId: 'U1', BusType: 'USB', Size: 15401484288, IsBoot: false, IsSystem: false, IsOffline: false, IsReadOnly: false }
+  const pick = { number: 2, uid: 'U1', sizeBytes: usb.Size, model: usb.FriendlyName, darwin: 24, word: 'ERASE' }
+  function sw(over: Partial<ServiceDeps> = {}) {
+    const stickRoot = tree({ 'old.txt': 'old' })
+    const backup = tree({ ...STICK, 'EFI/OC/Kexts/Lilu.kext/Info.plist': 'lilu' })
+    const scripts: string[] = []
+    const s = setup({
+      engine, readDisks: async () => structuredClone(disks), driveRoot: (l) => (l === 'D' ? stickRoot : ''),
+      usbList: async () => [structuredClone(usb)],
+      ps: async (script) => { scripts.push(script); return 'OK Erased\nLETTER=D' },
+      resource: (n) => (n === 'mac-install.sh' ? join(tree({ 'mac-install.sh': '#!/bin/sh' }), 'mac-install.sh') : ''),
+      ...over
+    })
+    writeFileSync(join(s.data, 'settings.json'), JSON.stringify({ backupSources: [backup] }))
+    return { ...s, stickRoot, backup, scripts }
+  }
+  const backupId = async (svc: ReturnType<typeof setup>['svc']) => (await svc.backups())[0].id
+
+  test('the word must be ERASE, and nothing is erased otherwise', async () => {
+    const { svc, scripts } = sw()
+    await expect(svc.writeStick({ ...pick, source: 'backup', backupId: await backupId(svc), word: 'yes' })).rejects.toMatchObject({ reason: expect.stringMatching(/Type ERASE/) })
+    expect(scripts).toEqual([])
+  })
+
+  test('a stick that is gone or was swapped is not erased', async () => {
+    const { svc, scripts } = sw({ usbList: async () => [{ ...usb, UniqueId: 'U2', Size: usb.Size + 1 }] })
+    await expect(svc.writeStick({ ...pick, source: 'backup', backupId: await backupId(svc) })).rejects.toMatchObject({ reason: expect.stringMatching(/isn’t plugged in any more/) })
+    expect(scripts).toEqual([])
+  })
+
+  test('not an administrator: refused before anything runs', async () => {
+    const { svc, scripts } = sw({ isAdmin: async () => false })
+    await expect(svc.writeStick({ ...pick, source: 'backup', backupId: await backupId(svc) })).rejects.toMatchObject({ reason: expect.stringMatching(/administrator/) })
+    expect(scripts).toEqual([])
+  })
+
+  test('restoring a backup: erase with the same-stick check, copy exactly, verify, add the Recovery script', async () => {
+    const { svc, scripts, stickRoot } = sw()
+    const st = await svc.writeStick({ ...pick, source: 'backup', backupId: await backupId(svc) })
+    expect(scripts[0]).toContain('Clear-Disk -Number 2')
+    expect(readFileSync(join(stickRoot, 'EFI', 'OC', 'Kexts', 'Lilu.kext', 'Info.plist'), 'utf8')).toBe('lilu')
+    expect(readFileSync(join(stickRoot, 'mac-install.sh'), 'utf8')).toBe('#!/bin/sh')
+    expect(st.state).toBe('ready')
+    expect(st.match?.mismatched).toEqual([])
+  })
+
+  test('a backup that can’t start the installer is refused before erasing', async () => {
+    const { svc, scripts, backup } = sw()
+    const { rmSync } = await import('fs')
+    rmSync(join(backup, 'com.apple.recovery.boot'), { recursive: true })
+    await expect(svc.writeStick({ ...pick, source: 'backup', backupId: await backupId(svc) })).rejects.toMatchObject({ reason: expect.stringMatching(/BaseSystem\.dmg/) })
+    expect(scripts).toEqual([])
+  })
+
+  test('a fresh build: 1401 builds and writes, then the settings go into the stick’s config.plist and it is backed up', async () => {
+    const { svc, stickRoot, data } = sw()
+    writeFileSync(join(data, 'settings.json'), JSON.stringify({ verbose: true, pickerTimeout: 5, backupSources: [] }))
+    const scan = tree({ 'Report.json': '{}', 'ACPI/x': '' })
+    mkdirSync(join(data, 'scan'), { recursive: true })
+    writeFileSync(join(data, 'scan', 'last.json'), JSON.stringify({ scan: { at: 'x', reportPath: join(scan, 'Report.json'), acpiDir: join(scan, 'ACPI'), cards: [], rows: [], notices: [], smbios: '', darwinChosen: 24 }, plans: {} }))
+    process.env.FAKE_STICK_ROOT = stickRoot
+    try {
+      const st = await svc.writeStick({ ...pick, source: 'fresh' })
+      expect(st.state).toBe('ready')
+    } finally { delete process.env.FAKE_STICK_ROOT }
+    const cfg = plist.parse(readFileSync(join(stickRoot, 'EFI', 'OC', 'config.plist'), 'utf8')) as any // eslint-disable-line @typescript-eslint/no-explicit-any
+    expect(String(cfg.NVRAM.Add['7C436110-AB2A-4BBB-A880-FE41995C9F82']['boot-args']).split(' ')).toContain('-v')
+    expect(cfg.Misc.Boot.Timeout).toBe(5)
+    const list = await svc.backups()
+    expect(list.some((b) => b.path.startsWith(join(data, 'backups')))).toBe(true)
+  }, 20_000)
 })

@@ -1,17 +1,20 @@
 import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs'
 import { pipeline } from 'stream/promises'
-import { join, resolve } from 'path'
+import { dirname, join, resolve } from 'path'
 import type { Backup, CatalogEntry, Disk, InstallerState, OcmApi, ScanResult, Settings } from '../shared/types'
 import { gb } from '../shared/format'
 import { download as fetchPkg, sha1File, type AllGet, type RangeGet } from './download'
 import { appError, type AppError } from '../shared/envelope'
 import { loadCatalog } from './catalog'
 import { findSpace, makePlan } from './plan'
-import { guide, plan as enginePlan, scan as engineScan, type EngineConfig, type PlanResult } from './engine'
+import { guide, parseLine, plan as enginePlan, planResult, runEngine, scan as engineScan, type EngineConfig, type PlanResult } from './engine'
+import { formatStickScript, refind, usbWriteArgs, whyNotStick, type UsbDisk } from './stickwrite'
+import { applyEfiSettings } from './efisettings'
+import { readdirSync } from 'fs'
 import { listVersions } from './versions'
 import { describeEfi, hardwareRows } from './efiinfo'
-import { findStick, stickStatus } from './stick'
-import { compare, listBackups, manifest } from './backups'
+import { findStick, REQUIRED, stickStatus } from './stick'
+import { compare, listBackups, makeBackup, manifest, MANIFEST, ownBackups, walkFiles } from './backups'
 import { cleanSettings, loadSettings, saveSettings } from './settings'
 import { appendLog } from './log'
 import type { Jobs, Say } from './jobs'
@@ -41,7 +44,11 @@ export interface ServiceDeps {
   resource(name: string): string
   sleep(ms: number): Promise<void>
   pickFile(): Promise<string | null>
+  /** 1401's USB disk list, with serials and ids. */
+  usbList(): Promise<UsbDisk[]>
 }
+const BACKUP_SPARE = 1024 ** 3
+const stamp = (): string => new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')
 const PKG = 'InstallAssistant.pkg', MARKER = 'InstallAssistant.ocm.json'
 const KEEP_SPARE = 5 * 1024 ** 3
 const RETRIES = 5
@@ -88,7 +95,23 @@ export function makeService(d: ServiceDeps): Service {
 
   const settings = (): Settings => loadSettings(settingsFile())
   const sources = (): string[] => settings().backupSources
-  const backups = async (): Promise<Backup[]> => (await listBackups(sources())).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const backups = async (): Promise<Backup[]> => (await listBackups([...sources(), ...ownBackups(d.data('backups'))])).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  /** The NullMoth driver package and the 1401 Mac app, vendored next to the engine. */
+  const nullmoth = (prefix: string): string | undefined => {
+    const dir = join(d.engine.cwd, '..', '..', 'NullMoth')
+    try { const f = readdirSync(dir).find((x) => x.startsWith(prefix)); return f ? join(dir, f) : undefined } catch { return undefined }
+  }
+  const backUp = async (root: string, label: string, say: Say): Promise<boolean> => {
+    const files = walkFiles(root)
+    const need = files.reduce((n, f) => { try { return n + statSync(join(root, f)).size } catch { return n } }, 0)
+    const free = d.freeBytes(d.data())
+    if (free < need + BACKUP_SPARE) { say('text', `No backup made: the drive with oneclickmac’s data has ${gb(free)} free; the stick needs ${gb(need)}.`); return false }
+    mkdirSync(d.data('backups'), { recursive: true })
+    say('step', 'Backing up the stick')
+    await makeBackup(root, d.data('backups', `${stamp()}-${label}`))
+    say('ok', 'Backed up, with a SHA-256 list')
+    return true
+  }
   /** The working config.plist from the first backup folder that has one. */
   const workingConfig = (): string | null => sources().map((s) => join(s, 'EFI', 'OC', 'config.plist')).find((p) => existsSync(p)) ?? null
   const freshDisks = async (): Promise<Disk[]> => (disksCache = await d.readDisks())
@@ -257,6 +280,86 @@ export function makeService(d: ServiceDeps): Service {
       await d.open(target)
     },
     async cancelJob() { d.jobs.cancel() },
+    async usbDisks() {
+      const [list, all] = await Promise.all([d.usbList(), freshDisks()])
+      const stick = findStick(all)
+      return list.filter((u) => u.BusType === 'USB').map((u) => ({
+        number: u.Number, model: u.FriendlyName, sizeBytes: u.Size, uid: u.UniqueId ?? '',
+        letters: all.find((x) => x.number === u.Number)?.partitions.flatMap((p) => (p.letter ? [p.letter] : [])) ?? [],
+        isStick: stick?.disk === u.Number, why: whyNotStick(u)
+      }))
+    },
+    writeStick(o) {
+      return d.jobs.run('stick', async (say) => {
+        await requireAdmin(d.isAdmin)
+        if (String(o.word ?? '').trim() !== 'ERASE') throw appError('Type ERASE to confirm. Nothing was erased.')
+        const disk = refind(await d.usbList(), { uid: o.uid, size: o.sizeBytes, model: o.model })
+        if (!disk) throw appError('The stick you picked isn’t plugged in any more (or two identical sticks are). Nothing was erased. Check again and pick it.')
+        const why = whyNotStick(disk)
+        if (why.length) throw appError(`That disk can’t be erased: ${why.join('; ')}. Nothing was erased.`)
+        let root: string
+        if (o.source === 'backup') {
+          const b = (await backups()).find((x) => x.id === o.backupId)
+          if (!b) throw appError('That backup folder is gone. Nothing was erased.')
+          const missing = REQUIRED.filter((r) => !existsSync(join(b.path, r)))
+          if (missing.length) throw appError(`That backup can’t start the installer: it has no ${missing.join(', ')}. Nothing was erased.`)
+          const out = await d.ps(formatStickScript(disk), (l) => relay(l, say))
+          const letter = /^LETTER=([A-Za-z])/m.exec(out)?.[1]?.toUpperCase()
+          if (!letter) throw appError('The stick was erased, but Windows gave it no drive letter. Unplug it, plug it in again, and restore again.')
+          root = d.driveRoot(letter)
+          const files = walkFiles(b.path).filter((f) => f !== MANIFEST)
+          say('step', `Copying ${files.length} files from ${b.label}`)
+          files.forEach((f, i) => {
+            mkdirSync(dirname(join(root, f)), { recursive: true })
+            copyFileSync(join(b.path, f), join(root, f))
+            if (i % 10 === 9 || i === files.length - 1) say('progress', `${i + 1} of ${files.length} files`, Math.round(((i + 1) / files.length) * 100))
+          })
+          say('step', 'Reading every file back (SHA-256)')
+          const cmp = compare(await manifest(root), await manifest(b.path))
+          if (cmp.mismatched.length) throw appError(`${cmp.mismatched.length} files on the stick differ from the backup after copying (${cmp.mismatched.slice(0, 3).join(', ')}). The stick may be failing; try another one.`)
+          say('ok', `All ${cmp.files} files match the backup`)
+        } else {
+          const last = readLast()
+          if (!last) throw appError('Scan this PC first. The fresh build comes from the scan. Nothing was erased.')
+          const out = d.data('build', stamp())
+          say('step', 'Building the EFI for this PC with 1401')
+          const r = await runEngine(d.engine, ['-m', 'p1401', 'build', last.scan.reportPath, last.scan.acpiDir, out, '--macos', String(o.darwin), '--json'])
+          const j = r.out.indexOf('{') >= 0 ? (() => { try { return JSON.parse(r.out.slice(r.out.indexOf('{'))) } catch { return null } })() : null
+          const built = planResult(j, r.code, r.out)
+          if (!('ok' in built)) throw appError(`1401 couldn’t build the EFI: ${built.reason} Nothing was erased.`, 'engine', built.where)
+          say('ok', 'EFI built')
+          const args = usbWriteArgs({ disk, buildDir: out, darwin: o.darwin, driver: nullmoth('nullmoth-nvidia-'), extra: nullmoth('1401-Mac-'), report: last.scan.reportPath })
+          const w = await runEngine(d.engine, args, (l) => {
+            const p = parseLine(l)
+            if (p.kind === 'PROGRESS') say('progress', p.text, p.pct)
+            else if (p.kind === 'STEP') say('step', p.text)
+            else if (p.kind === 'OK') say('ok', p.text)
+            else if (p.kind === 'TEXT' && l.trim()) say('text', l)
+          })
+          if (w.code !== 0) { const e = planResult(null, w.code, w.out) as AppError; throw appError(e.reason, 'engine', e.where) }
+          const s = findStick(await freshDisks())
+          if (!s) throw appError('1401 wrote the stick, but Windows doesn’t show a drive named 1401 now. Unplug it, plug it in again and check.')
+          root = d.driveRoot(s.letter)
+          const cfg = join(root, 'EFI', 'OC', 'config.plist')
+          const st = settings()
+          if (existsSync(cfg) && applyEfiSettings(cfg, st)) say('ok', `Settings written: verbose boot ${st.verbose ? 'on' : 'off'}, menu wait ${st.pickerTimeout} s`)
+        }
+        const sh = d.resource('mac-install.sh')
+        if (sh && existsSync(sh)) { copyFileSync(sh, join(root, 'mac-install.sh')); say('ok', 'Recovery script copied to the stick') }
+        if (o.source === 'fresh') await backUp(root, `fresh-darwin${o.darwin}`, say)
+        disksCache = null
+        const list = await backups()
+        return stickStatus(await freshDisks(), o.source === 'backup' ? list.find((x) => x.id === o.backupId) : list[0], d.driveRoot)
+      })
+    },
+    backupStick() {
+      return d.jobs.run('backup', async (say) => {
+        const s = findStick(await freshDisks())
+        if (!s) throw appError('Plug in the 1401 stick to back it up.')
+        if (!(await backUp(d.driveRoot(s.letter), 'stick', say))) throw appError('Not enough free space for a backup. Nothing was copied.')
+        return backups()
+      })
+    },
     installerState,
     download(productId) {
       return d.jobs.run('download', async (say, signal) => {

@@ -169,6 +169,18 @@ export function makeFakeApi(delay = 300): OcmApi {
       return structuredClone(installer)
     },
     useLocalInstaller: async () => null,
+    usbDisks: () => later([
+      { number: 2, model: fakeStick.model ?? 'USB SanDisk 3.2Gen1', sizeBytes: fakeStick.sizeBytes ?? 15401484288, uid: 'USBSTOR\\FAKE', letters: [fakeStick.letter ?? 'D'], isStick: true, why: [] },
+      { number: 3, model: 'WD Elements 25A3', sizeBytes: 2000398934016, uid: 'USBSTOR\\WD', letters: ['E'], isStick: false, why: ['1863 GB is larger than any USB stick: it may be a backup drive'] }
+    ], delay),
+    writeStick: async (o) => {
+      if (o.word !== 'ERASE') throw Object.assign(new Error('word'), { kind: 'app', reason: 'Type ERASE to confirm. Nothing was erased.' })
+      const steps: [JobEvent['type'], string, number?][] = o.source === 'backup'
+        ? [['step', 'Erasing ' + o.model], ['ok', 'Erased: one FAT32 partition named 1401'], ['step', 'Copying 185 files'], ['progress', '185 of 185 files', 100], ['ok', 'All 185 files match the backup'], ['ok', 'Recovery script copied to the stick']]
+        : [['step', 'Building the EFI for this PC with 1401'], ['ok', 'EFI built'], ['progress', 'downloading macOS recovery from Apple', 50], ['ok', 'the stick is ready'], ['ok', 'Recovery script copied to the stick'], ['ok', 'Backed up, with a SHA-256 list']]
+      return jobs.run('stick', steps, structuredClone(fakeStick))
+    },
+    backupStick: () => jobs.run('backup', [['step', 'Backing up the stick'], ['ok', 'Backed up, with a SHA-256 list']], structuredClone(fakeBackups)),
     bios: () => later(fakeBios, delay),
     backups: () => later(fakeBackups, delay),
     compareBackup: () => later({ files: 185, mismatched: [] }, delay),

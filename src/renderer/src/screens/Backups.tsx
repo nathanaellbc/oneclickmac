@@ -1,4 +1,6 @@
-import { useApp, PHASE1 } from '../components/context'
+import { useState } from 'react'
+import { useApp } from '../components/context'
+import { WriteStickSheet } from '../components/WriteStick'
 import { useRes, useStick } from '../components/data'
 import { ErrorCard, Skel, dateText } from '../components/bits'
 import { Icon } from '../components/Icon'
@@ -12,11 +14,17 @@ export function BackupsMain(): React.JSX.Element {
     api.addBackupSource().then((list) => { store.put('backups', list); store.load('stick', () => api.stick(), true) }, (e) => toast(e?.reason ?? String(e)))
   }
   const list = res.value ?? []
+  const [restore, setRestore] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const backUp = (): void => {
+    setBusy(true)
+    api.backupStick().then((l) => { store.put('backups', l); toast('Stick backed up') }, (e) => toast(e?.reason ?? String(e))).finally(() => setBusy(false))
+  }
   return (
     <>
       <div className="head"><div><h1 className="h1">EFI backups</h1>
         <p className="lede">A working EFI is the part that took days to get right. Keep a copy, and a reinstall needs no troubleshooting.</p></div>
-        <button className="btn sq" onClick={() => toast(PHASE1)}><Icon name="plus" />Back up the stick now</button></div>
+        <button className="btn sq" disabled={busy || !stick.value?.letter} onClick={backUp}><Icon name="plus" />{busy ? 'Backing up…' : 'Back up the stick now'}</button></div>
       {res.status === 'error' ? <ErrorCard title="Couldn’t read the backups" error={res.error} retry={reload} /> : null}
       <div className="backups">
         {res.status === 'loading' && !list.length ? <div className="bk sq" aria-hidden="true"><Skel h={80} /></div> : null}
@@ -27,7 +35,7 @@ export function BackupsMain(): React.JSX.Element {
               <div><h2>{b.label} {m ? (m.mismatched.length ? <span className="pill-tag t-no"><Icon name="x" />Differs from the stick</span> : <span className="pill-tag t-ok"><Icon name="check" />Matches the stick</span>) : null}</h2>
                 <p>Saved {dateText(b.createdAt)} · {b.files} files, {gb(b.bytes)}</p>
                 <p><code>{b.path}</code></p></div>
-              <div className="row"><button className="btn sq" onClick={() => void api.openPath(b.path)}><Icon name="folder" />Show</button><button className="btn sq" onClick={() => toast(PHASE1)}><Icon name="restart" />Restore to a stick</button></div>
+              <div className="row"><button className="btn sq" onClick={() => void api.openPath(b.path)}><Icon name="folder" />Show</button><button className="btn sq" onClick={() => setRestore(b.id)}><Icon name="restart" />Restore to a stick</button></div>
             </article>
           )
         })}
@@ -35,6 +43,7 @@ export function BackupsMain(): React.JSX.Element {
           <div><h2>{list.length ? 'Next backup' : 'No backups yet'}</h2><p>{list.length ? 'Made automatically each time oneclickmac writes or changes the stick.' : 'Have a working EFI folder already? Add it and oneclickmac reads it where it is.'}</p></div>
           <div className="row"><button className="btn sq" onClick={add}><Icon name="folder" />Add a backup folder…</button></div></article>
       </div>
+      {restore ? <WriteStickSheet backupId={restore} onClose={() => { setRestore(null); store.load('stick', () => api.stick(), true) }} /> : null}
       <div className="note sq"><Icon name="shield" /><span>Backups are compared file by file with SHA-256, so “matches” means identical, not just the same size.</span></div>
     </>
   )

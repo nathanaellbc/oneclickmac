@@ -1,6 +1,6 @@
 import { createHash } from 'crypto'
-import { createReadStream, existsSync, readdirSync, statSync } from 'fs'
-import { basename, join } from 'path'
+import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'fs'
+import { basename, dirname, join } from 'path'
 import type { Backup } from '../shared/types'
 
 export interface FileEntry { path: string; size: number; sha256: string }
@@ -13,6 +13,9 @@ function hash(file: string): Promise<string> {
     createReadStream(file).on('data', (c) => h.update(c)).on('error', reject).on('end', () => resolve(h.digest('hex')))
   })
 }
+
+/** Every file under root, forward-slash relative paths. */
+export const walkFiles = (root: string): string[] => walk(root)
 
 function walk(root: string, rel = ''): string[] {
   let out: string[] = []
@@ -69,4 +72,26 @@ export async function listBackups(sources: string[]): Promise<Backup[]> {
     out.push({ id: createHash('sha1').update(path.toLowerCase()).digest('hex').slice(0, 12), path, label: basename(path) || path, createdAt: st.mtime.toISOString(), files: files.length, bytes })
   }
   return out
+}
+
+export const MANIFEST = 'manifest.sha256'
+
+/** Copies every file under root into dest (made fresh), then writes manifest.sha256: "<sha256>  <path>" per line. */
+export async function makeBackup(root: string, dest: string, onFile?: (rel: string, i: number, n: number) => void): Promise<number> {
+  if (existsSync(dest)) throw new Error(`${dest} already exists`)
+  const files = walk(root).filter((r) => r !== MANIFEST).sort()
+  const lines: string[] = []
+  for (const [i, rel] of files.entries()) {
+    mkdirSync(dirname(join(dest, rel)), { recursive: true })
+    copyFileSync(join(root, rel), join(dest, rel))
+    lines.push(`${await hash(join(dest, rel))}  ${rel}`)
+    onFile?.(rel, i + 1, files.length)
+  }
+  writeFileSync(join(dest, MANIFEST), lines.join('\n') + '\n')
+  return files.length
+}
+
+/** Backups oneclickmac made itself: every folder under its backups folder. */
+export function ownBackups(dir: string): string[] {
+  try { return readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => join(dir, e.name)) } catch { return [] }
 }

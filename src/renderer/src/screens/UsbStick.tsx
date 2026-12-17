@@ -1,4 +1,6 @@
-import { useApp, PHASE1 } from '../components/context'
+import { useState } from 'react'
+import { useApp } from '../components/context'
+import { WriteStickSheet } from '../components/WriteStick'
 import { useReadAgainOnOpen, useStick } from '../components/data'
 import { ErrorCard, Skel } from '../components/bits'
 import { Icon } from '../components/Icon'
@@ -13,8 +15,10 @@ function Others({ s }: { s: StickStatus }): React.JSX.Element | null {
 }
 
 export function UsbMain(): React.JSX.Element {
-  const { go, toast } = useApp()
+  const { go } = useApp()
   const [res, reload] = useStick()
+  const [writing, setWriting] = useState(false)
+  const sheet = writing ? <WriteStickSheet onClose={() => { setWriting(false); reload() }} /> : null
   useReadAgainOnOpen(res, reload)
   const s = res.value
   const head = (h: string, lede: string): React.JSX.Element => <div className="head"><div><h1 className="h1">{h}</h1><p className="lede">{lede}</p></div>{s ? <button className="btn sq" onClick={reload} disabled={res.status === 'loading'}><Icon name="scan" />Check again</button> : null}</div>
@@ -31,7 +35,8 @@ export function UsbMain(): React.JSX.Element {
       <>
         {head(s.state === 'none' ? 'Plug in a USB stick' : 'That stick isn’t a 1401 stick yet.', s.state === 'none' ? '4 GB or larger. Everything on it is erased when oneclickmac writes the boot files.' : 'oneclickmac can erase it and write this PC’s boot files. Everything on it is erased.')}
         <Others s={s} />
-        <div className="actions"><span /><button className="go sq" onClick={() => toast(PHASE1)}>Write the 1401 stick…<Icon name="arrow" /></button></div>
+        <div className="actions"><span /><button className="go sq" onClick={() => setWriting(true)}>Write the 1401 stick…<Icon name="arrow" /></button></div>
+        {sheet}
       </>
     )
   }
@@ -66,7 +71,8 @@ export function UsbMain(): React.JSX.Element {
         </div>
       </div>
       <Others s={s} />
-      <div className="actions"><button className="btn sq" onClick={() => toast(PHASE1)}>Erase and rewrite…</button><button className="go sq" disabled={s.state !== 'ready'} onClick={() => go('download')}>Use this stick<Icon name="arrow" /></button></div>
+      <div className="actions"><button className="btn sq" onClick={() => setWriting(true)}>Erase and rewrite…</button><button className="go sq" disabled={s.state !== 'ready'} onClick={() => go('download')}>Use this stick<Icon name="arrow" /></button></div>
+      {sheet}
     </>
   )
 }

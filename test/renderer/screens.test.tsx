@@ -247,3 +247,28 @@ describe('phase 2: download', () => {
     expect(screen.getByRole('button', { name: /Start download/ })).toBeDisabled()
   })
 })
+
+describe('phase 2: the stick', () => {
+  test('Erase and rewrite: a backup drive is not offered, ERASE is typed, the stick is written', async () => {
+    const { user, open } = setup()
+    await open(/USB stick/)
+    await user.click(await screen.findByRole('button', { name: /Erase and rewrite/ }))
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByText(/may be a backup drive/)).toBeInTheDocument()
+    expect(within(dialog).getByRole('radio', { name: /WD Elements/ })).toHaveAttribute('aria-disabled', 'true')
+    const go = within(dialog).getByRole('button', { name: 'Erase and write' })
+    expect(go).toBeDisabled()
+    await user.click(within(dialog).getByRole('checkbox'))
+    await user.type(within(dialog).getByLabelText(/Type ERASE/), 'ERASE')
+    expect(go).toBeEnabled()
+    await user.click(go)
+    expect(await within(dialog).findByText(/All 185 files match the backup/, {}, { timeout: 3000 })).toBeInTheDocument()
+  })
+  test('Restore to a stick opens the same sheet with that backup picked', async () => {
+    const { user, open } = setup()
+    await open(/EFI backups/)
+    await user.click((await screen.findAllByRole('button', { name: /Restore to a stick/ }))[0])
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('radio', { name: /Your working EFI/ })).toHaveAttribute('aria-checked', 'true')
+  })
+})

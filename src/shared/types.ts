@@ -38,6 +38,9 @@ export interface InstallerState {
   ready?: { productId: string; name: string; version: string; build: string; sizeBytes: number; checkedAt: string }
   partialBytes?: number
 }
+/** A USB disk the stick can be written to, or why it can't. */
+export interface UsbChoice { number: number; model: string; sizeBytes: number; uid: string; letters: string[]; isStick: boolean; why: string[] }
+export interface WriteStick { number: number; uid: string; sizeBytes: number; model: string; source: 'backup' | 'fresh'; backupId?: string; darwin: number; word: string }
 export interface OcmApi {
   scan(): Promise<ScanResult>
   lastScan(): Promise<ScanResult | null>
@@ -51,6 +54,11 @@ export interface OcmApi {
   applyPlan(candidateId: string, macGB: number, word: string, haveRecoveryKey: boolean): Promise<{ installLetter: string | null }>
   stick(): Promise<StickStatus>
   installerState(): Promise<InstallerState>
+  usbDisks(): Promise<UsbChoice[]>
+  /** Erases the picked USB stick (typed ERASE) and writes a backup onto it exactly, or a fresh 1401 build. */
+  writeStick(o: WriteStick): Promise<StickStatus>
+  /** Copies the 1401 stick into oneclickmac's backups folder, with a SHA-256 list. */
+  backupStick(): Promise<Backup[]>
   /** Downloads the catalog's InstallAssistant.pkg onto INSTALL, every chunk checked; resumes a partial one. */
   download(productId: string): Promise<InstallerState>
   /** File picker; the file is used only when its size and SHA-1 match a catalog entry, then copied onto INSTALL. */
@@ -70,4 +78,4 @@ export interface OcmApi {
   minimize(): void
   close(): void
 }
-export const API_METHODS = ['scan', 'lastScan', 'versions', 'disks', 'space', 'plan', 'dryRunPlan', 'applyPlan', 'stick', 'installerState', 'download', 'useLocalInstaller', 'bios', 'backups', 'compareBackup', 'addBackupSource', 'settings', 'saveSettings', 'openPath', 'cancelJob'] as const
+export const API_METHODS = ['scan', 'lastScan', 'versions', 'disks', 'space', 'plan', 'dryRunPlan', 'applyPlan', 'stick', 'installerState', 'usbDisks', 'writeStick', 'backupStick', 'download', 'useLocalInstaller', 'bios', 'backups', 'compareBackup', 'addBackupSource', 'settings', 'saveSettings', 'openPath', 'cancelJob'] as const
