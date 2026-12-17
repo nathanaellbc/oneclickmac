@@ -1,7 +1,8 @@
-import { readFileSync } from 'fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'fs'
+import { tmpdir } from 'os'
 import { join } from 'path'
 import { describe, expect, test } from 'vitest'
-import { engineConfig, parseLine, parseGuide, planResult, runEngine, type EngineConfig } from '../../src/main/engine'
+import { engineConfig, guideArgs, parseLine, parseGuide, planResult, runEngine, type EngineConfig } from '../../src/main/engine'
 
 const fake: EngineConfig = { python: process.execPath, cwd: process.cwd(), pre: [join('test', 'fixtures', 'fake-engine.mjs')] }
 const guideTxt = readFileSync('test/fixtures/guide.txt', 'utf8')
@@ -87,5 +88,26 @@ describe('1401 3.x guide text', () => {
     const g = parseGuide("If that doesn't work: restart and press [[F2]] repeatedly right after power-on.\nOr restart and press [[F11]] repeatedly as the PC starts, to open its boot menu.\n")
     expect(g.biosKey).toBe('F2')
     expect(g.bootKey).toBe('F11')
+  })
+})
+
+describe('the BIOS guide before an EFI exists (1401 3.x)', () => {
+  const dir = (receipt?: unknown): string => {
+    const d = mkdtempSync(join(tmpdir(), 'ocm-scan-'))
+    writeFileSync(join(d, 'Report.json'), '{}')
+    if (receipt !== undefined) writeFileSync(join(d, 'scan-evidence.json'), JSON.stringify(receipt))
+    return join(d, 'Report.json')
+  }
+  test('passes the scan’s run id, so 1401 knows the report is this PC’s own fresh scan', () => {
+    const r = dir({ run_id: 'd240381665a9444aa8135eadfaccf0d8', phase: 'complete' })
+    expect(guideArgs(r, null, 24)).toEqual(['-m', 'p1401.guide', '--bios-only', r, '--run-id', 'd240381665a9444aa8135eadfaccf0d8'])
+  })
+  test('no receipt, or an odd run id, passes none', () => {
+    const a = dir(), b = dir({ run_id: '../../x' })
+    expect(guideArgs(a, null, 24)).toEqual(['-m', 'p1401.guide', '--bios-only', a])
+    expect(guideArgs(b, null, 24)).toEqual(['-m', 'p1401.guide', '--bios-only', b])
+  })
+  test('with a working config.plist, the full guide as before', () => {
+    expect(guideArgs('R.json', 'C.plist', 25)).toEqual(['-m', 'p1401.guide', 'R.json', 'C.plist', '--macos', '25'])
   })
 })

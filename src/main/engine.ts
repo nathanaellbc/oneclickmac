@@ -1,6 +1,6 @@
 import { spawn } from 'child_process'
-import { existsSync, mkdirSync } from 'fs'
-import { join } from 'path'
+import { existsSync, mkdirSync, readFileSync } from 'fs'
+import { dirname, join } from 'path'
 import type { BiosGuide, BiosSetting } from '../shared/types'
 import { appError, type AppError } from '../shared/envelope'
 import { appendLog } from './log'
@@ -98,9 +98,18 @@ export async function plan(cfg: EngineConfig, reportPath: string, acpiDir: strin
   return planResult(tryJson(r.out) as Parameters<typeof planResult>[0], r.code, r.out)
 }
 
-/** With a working config.plist, the full guide; without one, 1401's firmware-only review from the scan. */
+/**
+ * With a working config.plist, the full guide; without one, 1401's firmware-only review from the scan. 1401 3.x
+ * trusts that review only when told the scan's run id (from scan-evidence.json, which its scan writes beside Report.json).
+ */
+export function guideArgs(reportPath: string, configPlist: string | null, darwin: number): string[] {
+  if (configPlist) return ['-m', 'p1401.guide', reportPath, configPlist, '--macos', String(darwin)]
+  let run: unknown
+  try { run = JSON.parse(readFileSync(join(dirname(reportPath), 'scan-evidence.json'), 'utf8')).run_id } catch { run = undefined }
+  return ['-m', 'p1401.guide', '--bios-only', reportPath, ...(typeof run === 'string' && /^[0-9a-f]{32}$/.test(run) ? ['--run-id', run] : [])]
+}
 export async function guide(cfg: EngineConfig, reportPath: string, configPlist: string | null, darwin: number): Promise<BiosGuide> {
-  const r = await runEngine(cfg, configPlist ? ['-m', 'p1401.guide', reportPath, configPlist, '--macos', String(darwin)] : ['-m', 'p1401.guide', '--bios-only', reportPath])
+  const r = await runEngine(cfg, guideArgs(reportPath, configPlist, darwin))
   if (r.code !== 0) {
     const e = planResult(null, r.code, r.out) as AppError
     throw appError(e.reason, 'engine', e.where)
