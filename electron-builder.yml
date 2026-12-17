@@ -14,9 +14,8 @@ files:
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,vitest.config.mts,CHANGELOG.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+# 1401 is not bundled: the user adds it from NullMoth's own zip on first run (see src/main/import1401.ts).
 extraResources:
-  - from: resources/vendor
-    to: vendor
   - from: resources/fonts
     to: fonts
   - from: resources/scripts

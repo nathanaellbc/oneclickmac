@@ -14,6 +14,7 @@ import { isAdmin } from './admin'
 import { runPowerShellScript } from './pswrite'
 import { httpAll, httpRange } from './download'
 import { statfsSync } from 'fs'
+import { tarExtract } from './import1401'
 
 /** Packaged: next to the app. Dev: the repo's resources folder. */
 const resources = (): string => (app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'resources'))
@@ -49,6 +50,15 @@ export function registerIpc(appUrl: string): void {
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
     usbList: () => usbList(engineConfig(resources())),
     shutdown: (args) => new Promise((ok, no) => execFile(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'shutdown.exe'), args, { windowsHide: true }, (e, _o, err) => (e ? no(appError(`Windows refused to restart: ${String(err || e.message).trim()}`)) : ok()))),
+    vendor: join(resources(), 'vendor'),
+    extract: tarExtract,
+    openUrl: async (u) => { if (!/^https:\/\//.test(u)) throw appError('Only https pages open from oneclickmac.'); await shell.openExternal(u) },
+    pickZip: async () => {
+      const win = BrowserWindow.getFocusedWindow()
+      const opts = { title: 'Pick 1401-Windows zip', properties: ['openFile' as const], filters: [{ name: '1401 for Windows', extensions: ['zip'] }] }
+      const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+      return r.canceled ? null : (r.filePaths[0] ?? null)
+    },
     pickFile: async () => {
       const win = BrowserWindow.getFocusedWindow()
       const opts = { title: 'Pick InstallAssistant.pkg', properties: ['openFile' as const], filters: [{ name: 'macOS installer', extensions: ['pkg'] }] }

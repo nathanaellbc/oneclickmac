@@ -4,6 +4,8 @@ import { tmpdir } from 'os'
 import { dirname, join } from 'path'
 import { readFileSync } from 'fs'
 import { describe, expect, test } from 'vitest'
+import { tarExtract } from '../../src/main/import1401'
+import { makeZip } from '../fixtures/zip1401'
 import { makeService, type ServiceDeps } from '../../src/main/service'
 import { parseDisks } from '../../src/main/disks'
 import * as plist from 'plist'
@@ -43,9 +45,13 @@ function setup(over: Partial<ServiceDeps> = {}) {
     pickFile: async () => null,
     usbList: async () => [],
     shutdown: async () => {},
+    vendor: mkdtempSync(join(tmpdir(), 'ocm-vendor-')),
+    pickZip: async () => null,
+    openUrl: async (u) => { opened.push(u) },
+    extract: tarExtract,
     ...over
   }
-  return { svc: makeService(deps), opened, data }
+  return { svc: makeService(deps), opened, data, deps }
 }
 
 describe('opening folders from the window', () => {
@@ -183,7 +189,7 @@ describe('before any scan', () => {
   })
   test('a missing engine stops the scan with a readable reason', async () => {
     const { svc } = setup()
-    await expect(svc.scan()).rejects.toMatchObject({ kind: 'engine', reason: expect.stringMatching(/1401 engine is missing/) })
+    await expect(svc.scan()).rejects.toMatchObject({ kind: 'setup', reason: expect.stringMatching(/1401 isn’t added yet/) })
   })
 })
 
@@ -497,5 +503,30 @@ describe('restart and clean-up', () => {
     expect(s).toContain('Remove-Partition -DiskNumber 0 -PartitionNumber 6 -Confirm:$false')
     for (const n of [`-ne ${20 * 1024 ** 3}`, "FileSystemLabel -ne 'INSTALL'", "FileSystem -ne 'exFAT'", "FileSystemLabel -eq 'MACOS'"]) expect(s.indexOf(n), n).toBeGreaterThanOrEqual(0)
     expect(s.indexOf("FileSystemLabel -eq 'MACOS'")).toBeLessThan(s.indexOf('Remove-Partition'))
+  })
+})
+
+describe('adding 1401', () => {
+  test('before it is added, the window is told so', async () => {
+    const { svc } = setup()
+    expect(await svc.engine1401()).toEqual({ installed: false, version: null, supported: '3.4.1' })
+  })
+  test('cancelling the file picker changes nothing', async () => {
+    const { svc, deps } = setup()
+    expect(await svc.import1401()).toBeNull()
+    expect(readdirSync(deps.vendor)).toEqual([])
+  })
+  test('the picked zip is checked and added as one job', async () => {
+    const z = makeZip()
+    const events: string[] = []
+    const { svc } = setup({ pickZip: async () => z.zip, known1401: [z.known], jobs: new Jobs((e) => events.push(`${e.kind}:${e.type}`)) })
+    expect(await svc.import1401()).toEqual({ installed: true, version: '3.4.1', supported: '3.4.1' })
+    expect(events.at(-1)).toBe('setup:done')
+    expect(await svc.engine1401()).toMatchObject({ installed: true })
+  })
+  test('the releases page is 1401’s own, never one from the window', async () => {
+    const { svc, opened } = setup()
+    await svc.open1401Releases()
+    expect(opened).toEqual(['https://github.com/nullmoth/1401/releases'])
   })
 })

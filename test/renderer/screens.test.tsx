@@ -5,8 +5,8 @@ import App from '../../src/renderer/src/App'
 import { fakePlan, fakeCatalog, fakeSettings, makeFakeApi } from '../../src/renderer/src/fake'
 import type { OcmApi } from '../../src/shared/types'
 
-const setup = (patch: Partial<OcmApi> = {}) => {
-  const api: OcmApi = { ...makeFakeApi(0), ...patch }
+const setup = (patch: Partial<OcmApi> = {}, fake: Parameters<typeof makeFakeApi>[1] = {}) => {
+  const api: OcmApi = { ...makeFakeApi(0, fake), ...patch }
   const user = userEvent.setup()
   render(<App api={api} />)
   const open = async (step: RegExp): Promise<void> => user.click(within(screen.getByRole('navigation', { name: 'Install steps' })).getByRole('button', { name: step }))
@@ -25,6 +25,36 @@ describe('Check this PC', () => {
     setup({ lastScan: async () => null, scan: () => Promise.reject({ kind: 'engine', reason: 'X' }) })
     expect(await screen.findByText('X')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Scan again/ })).toBeEnabled()
+  })
+})
+
+describe('Adding 1401 on first run', () => {
+  test('without 1401, Check this PC says where to get it, and adding it scans the PC', async () => {
+    const opened: string[] = []
+    const { user } = setup({ open1401Releases: async () => { opened.push('releases') } }, { no1401: true })
+    expect(await screen.findByRole('heading', { name: 'First, add 1401.' })).toBeInTheDocument()
+    expect(screen.getByText(/1401-Windows-3\.4\.1\.zip/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Open 1401’s releases/ }))
+    expect(opened).toEqual(['releases'])
+    await user.click(screen.getByRole('button', { name: /Choose the zip/ }))
+    expect(await screen.findByText('NVIDIA GeForce RTX 3060 Ti')).toBeInTheDocument()
+  })
+  test('a refused zip shows why, and the zip can be chosen again', async () => {
+    const { user } = setup({ import1401: () => Promise.reject({ kind: 'app', reason: 'This isn’t a 1401 for Windows zip oneclickmac knows.' }) }, { no1401: true })
+    await user.click(await screen.findByRole('button', { name: /Choose the zip/ }))
+    expect(await screen.findByText(/isn’t a 1401 for Windows zip/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Choose the zip/ })).toBeEnabled()
+  })
+  test('cancelling the file picker keeps the panel as it was', async () => {
+    const { user } = setup({ import1401: async () => null }, { no1401: true })
+    await user.click(await screen.findByRole('button', { name: /Choose the zip/ }))
+    expect(screen.getByRole('heading', { name: 'First, add 1401.' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+  test('Settings shows which 1401 is added', async () => {
+    const { open } = setup()
+    await open(/Settings/)
+    expect(await screen.findByText(/1401 3\.4\.1/)).toBeInTheDocument()
   })
 })
 

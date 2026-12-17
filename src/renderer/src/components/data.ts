@@ -29,6 +29,8 @@ export function useChosen(): MacVersion | null {
   const [v] = useVersions()
   return shared.version ?? v.value?.versions.find((x) => x.recommended) ?? null
 }
+/** Is 1401 added, and which version. */
+export function use1401(): [Res<import('../../../shared/types').Engine1401>, () => void] { const { api } = useApp(); return useRes('engine1401', () => api.engine1401()) }
 export function useStick(): [Res<StickStatus>, () => void] { const { api } = useApp(); return useRes('stick', () => api.stick()) }
 /** Sticks get unplugged and disks change: a screen that shows them reads them again each time it opens. */
 export function useReadAgainOnOpen(res: Res<unknown>, reload: () => void): void {

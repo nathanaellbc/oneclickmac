@@ -69,7 +69,7 @@ export default function App({ api }: { api: OcmApi }): React.JSX.Element {
 
   const v = shared.version
   const steps: RailStep[] = [
-    { id: 'check', label: 'Check this PC', icon: 'scan', sub: scanRes.status === 'loading' ? 'Scanning…' : shared.scan ? 'Done' : 'Not scanned yet' },
+    { id: 'check', label: 'Check this PC', icon: 'scan', sub: scanRes.status === 'loading' ? 'Scanning…' : shared.scan ? 'Done' : scanRes.status === 'error' && scanRes.error.kind === 'setup' ? 'Add 1401 first' : 'Not scanned yet' },
     { id: 'macos', label: 'Pick macOS', icon: 'screen', sub: v ? `${v.name.replace(/^macOS /, '')} ${v.version}` : undefined },
     { id: 'room', label: 'Make room', icon: 'disk', sub: `${shared.macGB} GB for macOS` },
     { id: 'usb', label: 'USB stick', icon: 'usb' },
@@ -81,7 +81,7 @@ export default function App({ api }: { api: OcmApi }): React.JSX.Element {
     { id: 'settings', label: 'Settings', icon: 'gear' }
   ]
   const needsDriver = shared.scan?.cards.some((c) => c.status === 'extra')
-  const verdict = scanRes.status === 'error' && !shared.scan ? <>The scan stopped. See Check this PC.</> : !shared.scan ? <>Checking this PC…</> : v
+  const verdict = scanRes.status === 'error' && !shared.scan ? (scanRes.error.kind === 'setup' ? <>Add 1401 to check this PC.</> : <>The scan stopped. See Check this PC.</>) : !shared.scan ? <>Checking this PC…</> : v
     ? <>This PC can run <b>{v.name} {v.version}</b>.{needsDriver ? ' One part needs an extra driver after setup.' : ''}</>
     : <>Scan done. Pick a macOS version next.</>
 

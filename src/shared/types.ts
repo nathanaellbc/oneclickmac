@@ -28,7 +28,9 @@ export interface BiosGuide { biosKey: string; bootKey: string; settings: BiosSet
 export interface Backup { id: string; path: string; label: string; createdAt: string; files: number; bytes: number; /** Made by oneclickmac after a fresh build: not yet known to start macOS. */ fresh?: boolean }
 export interface Settings { verbose: boolean; pickerTimeout: number; keepInstaller: boolean; removeInstall: boolean; theme: 'light' | 'dark'; backupSources: string[] }
 export type { AppError as EngineError } from './envelope'
-export type JobKind = 'disk' | 'stick' | 'download' | 'backup' | 'restart' | 'cleanup'
+export type JobKind = 'disk' | 'stick' | 'download' | 'backup' | 'restart' | 'cleanup' | 'setup'
+/** Is 1401 added, which version, and which version oneclickmac takes. */
+export interface Engine1401 { installed: boolean; version: string | null; supported: string }
 /** One line of a running change, sent from the main process to the window as it happens. */
 export interface JobEvent { job: string; kind: JobKind; type: 'step' | 'ok' | 'progress' | 'text' | 'done' | 'failed'; text: string; pct?: number }
 /** What is on the INSTALL partition: a checked installer, part of one, or nothing. */
@@ -68,6 +70,12 @@ export interface OcmApi {
   /** File picker; the file is used only when its size and SHA-1 match a catalog entry, then copied onto INSTALL. */
   useLocalInstaller(): Promise<InstallerState | null>
   bios(): Promise<BiosGuide>
+  /** Is 1401 added yet. */
+  engine1401(): Promise<Engine1401>
+  /** File picker for 1401-Windows-<version>.zip; checked and unpacked next to oneclickmac. Null when the picker was cancelled. */
+  import1401(): Promise<Engine1401 | null>
+  /** Opens 1401's releases page on GitHub in the browser. */
+  open1401Releases(): Promise<void>
   backups(): Promise<Backup[]>
   compareBackup(id: string): Promise<{ files: number; mismatched: string[] }>
   /** Folder picker; the chosen folder is read in place (never copied) and remembered in settings. */
@@ -82,4 +90,4 @@ export interface OcmApi {
   minimize(): void
   close(): void
 }
-export const API_METHODS = ['scan', 'lastScan', 'versions', 'disks', 'space', 'plan', 'dryRunPlan', 'applyPlan', 'stick', 'installerState', 'usbDisks', 'writeStick', 'backupStick', 'restart', 'removeInstall', 'download', 'useLocalInstaller', 'bios', 'backups', 'compareBackup', 'addBackupSource', 'settings', 'saveSettings', 'openPath', 'cancelJob'] as const
+export const API_METHODS = ['scan', 'lastScan', 'versions', 'disks', 'space', 'plan', 'dryRunPlan', 'applyPlan', 'stick', 'installerState', 'usbDisks', 'writeStick', 'backupStick', 'restart', 'removeInstall', 'download', 'useLocalInstaller', 'bios', 'engine1401', 'import1401', 'open1401Releases', 'backups', 'compareBackup', 'addBackupSource', 'settings', 'saveSettings', 'openPath', 'cancelJob'] as const

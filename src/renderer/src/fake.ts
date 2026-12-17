@@ -1,4 +1,4 @@
-import type { CatalogEntry, InstallerState, JobEvent, JobKind } from '../../shared/types'
+import type { CatalogEntry, Engine1401, InstallerState, JobEvent, JobKind } from '../../shared/types'
 import type { Backup, BiosGuide, Catalog, Disk, DiskPlan, MacVersion, OcmApi, ScanResult, Settings, SpaceCandidate, StickStatus } from '../../shared/types'
 
 /** Read-only data recorded from the author's PC on 2026-12-16; used by `npm run dev:fake` and the UI tests. */
@@ -138,15 +138,26 @@ export function fakeJobs(step = 250): { on(cb: (e: JobEvent) => void): () => voi
   }
 }
 
-export function makeFakeApi(delay = 300): OcmApi {
+/** `no1401`: start as a fresh install, before 1401 is added (the first-run panel). */
+export function makeFakeApi(delay = 300, opts: { no1401?: boolean } = {}): OcmApi {
+  let has1401 = !opts.no1401
+  const need1401 = (): Promise<never> => Promise.reject(Object.assign(new Error('setup'), { kind: 'setup', reason: '1401 isn’t added yet. Add it on the Check this PC screen: oneclickmac needs 1401 to read this PC and build the EFI.' }))
+  const status = (): Engine1401 => ({ installed: has1401, version: has1401 ? '3.4.1' : null, supported: '3.4.1' })
   let settings = structuredClone(fakeSettings)
   const jobs = fakeJobs(delay)
   let installer: InstallerState = { letter: 'G', freeBytes: 20 * G }
   return {
     onJob: (cb) => jobs.on(cb),
     cancelJob: async () => jobs.cancel(),
-    scan: () => later(fakeScan, delay),
-    lastScan: () => later(fakeScan, delay),
+    scan: () => (has1401 ? later(fakeScan, delay) : need1401()),
+    lastScan: () => (has1401 ? later(fakeScan, delay) : need1401()),
+    engine1401: () => later(status(), 0),
+    import1401: async () => {
+      await jobs.run('setup', [['step', 'Copying the zip and checking its SHA-256'], ['ok', 'It is 1401 3.4.1 for Windows, unchanged'], ['step', 'Unpacking'], ['step', 'Checking every file against 1401’s BUILD-MANIFEST.json'], ['ok', 'Every file matches'], ['ok', '1401 3.4.1 added']], null)
+      has1401 = true
+      return status()
+    },
+    open1401Releases: async () => {},
     versions: () => later({ catalog: fakeCatalog, versions: fakeVersions }, delay),
     disks: () => later(fakeDisks, delay),
     space: () => later(fakeSpace, delay),

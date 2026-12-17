@@ -5,7 +5,7 @@ import { appendLog } from './log'
 export type Say = (type: 'step' | 'ok' | 'progress' | 'text', text: string, pct?: number) => void
 const NAMES: Record<JobKind, string> = {
   disk: 'making room on the disk', stick: 'writing the USB stick', download: 'downloading macOS',
-  backup: 'backing up the stick', restart: 'restarting', cleanup: 'removing the INSTALL partition'
+  backup: 'backing up the stick', restart: 'restarting', cleanup: 'removing the INSTALL partition', setup: 'adding 1401'
 }
 const reasonOf = (e: unknown): string => {
   const o = e as { reason?: unknown; message?: unknown }

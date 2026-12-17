@@ -20,6 +20,7 @@ import { appendLog } from './log'
 import type { Jobs, Say } from './jobs'
 import { diskScript, findInstall, removeInstallScript } from './diskops'
 import { requireAdmin } from './admin'
+import { import1401, KNOWN_1401, RELEASES_URL, status1401, type Known1401 } from './import1401'
 
 export interface ServiceDeps {
   engine: EngineConfig
@@ -48,6 +49,16 @@ export interface ServiceDeps {
   usbList(): Promise<UsbDisk[]>
   /** shutdown.exe with these arguments. */
   shutdown(args: string[]): Promise<void>
+  /** The folder that holds 1401 (resources/vendor: inside Program Files when installed). */
+  vendor: string
+  /** File picker for 1401's zip. */
+  pickZip(): Promise<string | null>
+  /** Opens a web page in the user's browser. */
+  openUrl(url: string): Promise<void>
+  /** Unpacks a zip into a folder. */
+  extract(zip: string, dest: string, signal: AbortSignal): Promise<void>
+  /** The 1401 zips oneclickmac takes (tests use their own). */
+  known1401?: Known1401[]
 }
 const BACKUP_SPARE = 1024 ** 3
 const stamp = (): string => new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')
@@ -253,6 +264,13 @@ export function makeService(d: ServiceDeps): Service {
       const list = await backups()
       return stickStatus(await freshDisks(), list[0], d.driveRoot)
     },
+    async engine1401() { return status1401(d.vendor, d.known1401 ?? KNOWN_1401) },
+    async import1401() {
+      const zip = await d.pickZip()
+      if (!zip) return null
+      return d.jobs.run('setup', (say, signal) => import1401({ zip, vendor: d.vendor, known: d.known1401 ?? KNOWN_1401, extract: d.extract, freeBytes: d.freeBytes, say, signal }))
+    },
+    async open1401Releases() { await d.openUrl(RELEASES_URL) },
     async bios() {
       const last = readLast()
       if (!last) throw appError('Scan this PC first. The BIOS list comes from the scan.')

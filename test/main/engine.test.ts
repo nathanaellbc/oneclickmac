@@ -24,7 +24,7 @@ describe('running the engine', () => {
     expect(lines).toContain('PROGRESS 42 downloading macOS recovery from Apple')
   })
   test('a missing python.exe gives a readable reason', async () => {
-    await expect(runEngine({ ...fake, python: 'C:\\nope\\python.exe' }, [])).rejects.toMatchObject({ kind: 'engine', reason: expect.stringMatching(/1401 engine is missing/) })
+    await expect(runEngine({ ...fake, python: 'C:\\nope\\python.exe' }, [])).rejects.toMatchObject({ kind: 'setup', reason: expect.stringMatching(/1401 isn’t added yet/) })
   })
 })
 
@@ -79,5 +79,13 @@ describe('long engine runs', () => {
     expect(r.code).not.toBe(0)
     expect(Date.now() - t).toBeLessThan(3000)
     expect((await runEngine(fake, ['nap'], undefined, 0)).code).toBe(0)
+  })
+})
+
+describe('1401 3.x guide text', () => {
+  test('keys written as [[F2]] come out plain', () => {
+    const g = parseGuide("If that doesn't work: restart and press [[F2]] repeatedly right after power-on.\nOr restart and press [[F11]] repeatedly as the PC starts, to open its boot menu.\n")
+    expect(g.biosKey).toBe('F2')
+    expect(g.bootKey).toBe('F11')
   })
 })

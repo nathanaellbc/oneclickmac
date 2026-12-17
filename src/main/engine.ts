@@ -23,7 +23,7 @@ export function parseLine(l: string): Line {
 
 export function runEngine(cfg: EngineConfig, args: string[], onLine?: (l: string) => void, timeoutMs = 15 * 60_000, signal?: AbortSignal): Promise<{ code: number; out: string }> {
   return new Promise((resolve, reject) => {
-    if (!existsSync(cfg.python)) return reject(appError(`The 1401 engine is missing (${cfg.python}). Reinstall oneclickmac.`, 'engine'))
+    if (!existsSync(cfg.python)) return reject(appError('1401 isn’t added yet. Add it on the Check this PC screen: oneclickmac needs 1401 to read this PC and build the EFI.', 'setup'))
     const argv = [...cfg.pre, ...args]
     appendLog('engine', `run ${argv.join(' ')}`)
     const child = spawn(cfg.python, argv, { cwd: cfg.cwd, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' } })
@@ -110,7 +110,9 @@ export async function guide(cfg: EngineConfig, reportPath: string, configPlist: 
 
 const SKIP = "If your BIOS doesn't have this setting, skip it."
 /** Parses `p1401.guide`'s text. If its format changes, settings come back empty and the raw text is kept for display. */
-export function parseGuide(text: string): BiosGuide {
+export function parseGuide(raw: string): BiosGuide {
+  // 1401 3.x marks keys as [[F2]] for its own window; plain text here.
+  const text = raw.replace(/\[\[([^\]]+)\]\]/g, '$1')
   const biosKey = /press (.+?) repeatedly right after power-on/.exec(text)?.[1] ?? ''
   const bootKey = /press (\S+) repeatedly as the PC starts/.exec(text)?.[1] ?? ''
   const settings: BiosSetting[] = []

@@ -121,6 +121,7 @@ oneclickmac is built so that a mistake stops it instead of erasing the wrong thi
 
 - Windows 10 or 11, 64-bit, with UEFI and a GPT system disk
 - A PC that 1401 supports (the Check screen tells you)
+- [1401 for Windows](https://github.com/nullmoth/1401/releases) 3.4.1, downloaded from NullMoth
 - A USB stick of 4 GB or more that may be erased
 - About **80 GB** free: 60 GB or more for macOS, 20 GB for `INSTALL`
 - Internet in Windows for the download (about 15 GB). Recovery itself needs none.
@@ -130,6 +131,16 @@ oneclickmac is built so that a mistake stops it instead of erasing the wrong thi
 1. Download `oneclickmac-<version>-setup.exe` from [**Releases**](https://github.com/nathanaellbc/oneclickmac/releases).
 2. Run it. Windows asks for administrator rights, because oneclickmac changes partitions.
 3. The installer isn't code-signed yet, so SmartScreen may warn the first time: **More info › Run anyway**.
+4. **Add 1401.** On first start, oneclickmac asks for 1401. Download `1401-Windows-3.4.1.zip` from
+   [1401's releases](https://github.com/nullmoth/1401/releases) and choose it. oneclickmac checks the zip's SHA-256
+   and every file against 1401's own `BUILD-MANIFEST.json`, then keeps it next to the app.
+
+<img src="docs/screenshots/add-1401.png" width="640" alt="The first-run screen that adds 1401">
+
+> [!NOTE]
+> **Why 1401 isn't inside the installer.** 1401's NVIDIA driver package carries NVIDIA firmware, whose licence
+> doesn't let others pass it on for macOS. So 1401 comes straight from NullMoth, the same way macOS comes straight
+> from Apple. After updating oneclickmac, add 1401 again.
 
 ## FAQ
 
@@ -169,12 +180,12 @@ No. It is free and noncommercial, under the same PolyForm Noncommercial license 
 
 ```sh
 npm install
-# 1401's engine isn't in git (its driver package is over GitHub's file limit).
-# Download 1401-Windows-2.6.3.zip from 1401's releases, then (the script checks the zip's SHA-256):
-npm run vendor -- path\to\1401-Windows-2.6.3.zip
+# 1401 isn't in git or in the installer. Download 1401-Windows-3.4.1.zip from 1401's releases, then
+# (the script checks the zip's SHA-256; the app's own first-run screen does the same):
+npm run vendor -- path\to\1401-Windows-3.4.1.zip
 
 npm test            # unit and screen tests
-npm run dev:fake    # the window with recorded data; changes nothing
+npm run dev:fake    # the window with recorded data; changes nothing (add ?no1401 to the URL for the first run)
 npm run build:win   # dist/oneclickmac-<version>-setup.exe
 ```
 

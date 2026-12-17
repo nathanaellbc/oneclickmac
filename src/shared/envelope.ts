@@ -1,5 +1,6 @@
 /** IPC results travel as an envelope so an EngineError keeps its shape across the bridge. */
-export type AppError = { kind: 'engine' | 'app' | 'offline'; reason: string; where?: string }
+/** `setup`: 1401 hasn't been added yet (the Check screen offers to add it). */
+export type AppError = { kind: 'engine' | 'app' | 'offline' | 'setup'; reason: string; where?: string }
 export type Envelope<T> = { ok: true; value: T } | { ok: false; error: AppError }
 
 function toAppError(e: unknown): AppError {
