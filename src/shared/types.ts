@@ -31,6 +31,13 @@ export type { AppError as EngineError } from './envelope'
 export type JobKind = 'disk' | 'stick' | 'download' | 'backup' | 'restart' | 'cleanup'
 /** One line of a running change, sent from the main process to the window as it happens. */
 export interface JobEvent { job: string; kind: JobKind; type: 'step' | 'ok' | 'progress' | 'text' | 'done' | 'failed'; text: string; pct?: number }
+/** What is on the INSTALL partition: a checked installer, part of one, or nothing. */
+export interface InstallerState {
+  letter: string | null
+  freeBytes?: number
+  ready?: { productId: string; name: string; version: string; build: string; sizeBytes: number; checkedAt: string }
+  partialBytes?: number
+}
 export interface OcmApi {
   scan(): Promise<ScanResult>
   lastScan(): Promise<ScanResult | null>
@@ -43,6 +50,11 @@ export interface OcmApi {
   /** Runs the plan shown by the last dry run, after re-reading the disks. `word` must be the plan's confirm word. */
   applyPlan(candidateId: string, macGB: number, word: string, haveRecoveryKey: boolean): Promise<{ installLetter: string | null }>
   stick(): Promise<StickStatus>
+  installerState(): Promise<InstallerState>
+  /** Downloads the catalog's InstallAssistant.pkg onto INSTALL, every chunk checked; resumes a partial one. */
+  download(productId: string): Promise<InstallerState>
+  /** File picker; the file is used only when its size and SHA-1 match a catalog entry, then copied onto INSTALL. */
+  useLocalInstaller(): Promise<InstallerState | null>
   bios(): Promise<BiosGuide>
   backups(): Promise<Backup[]>
   compareBackup(id: string): Promise<{ files: number; mismatched: string[] }>
@@ -58,4 +70,4 @@ export interface OcmApi {
   minimize(): void
   close(): void
 }
-export const API_METHODS = ['scan', 'lastScan', 'versions', 'disks', 'space', 'plan', 'dryRunPlan', 'applyPlan', 'stick', 'bios', 'backups', 'compareBackup', 'addBackupSource', 'settings', 'saveSettings', 'openPath', 'cancelJob'] as const
+export const API_METHODS = ['scan', 'lastScan', 'versions', 'disks', 'space', 'plan', 'dryRunPlan', 'applyPlan', 'stick', 'installerState', 'download', 'useLocalInstaller', 'bios', 'backups', 'compareBackup', 'addBackupSource', 'settings', 'saveSettings', 'openPath', 'cancelJob'] as const

@@ -7,6 +7,15 @@ export const BASIC_GUID = '{ebd0a0a2-b9e5-4433-87c0-68b6b72699c7}'
 const G = 1024 ** 3, M = 1024 ** 2
 /** INSTALL is a hair under 20 GB so the 1 MiB alignment of MACOS never pushes it past the free run. */
 export const INSTALL_BYTES = 20 * G - 16 * M
+/** The INSTALL partition (exFAT, labelled INSTALL) on an internal disk, if room has been made. */
+export function findInstall(disks: Disk[]): Partition | null {
+  for (const d of disks) {
+    if (/USB|SD|MMC|1394/i.test(d.bus)) continue
+    const p = d.partitions.find((x) => x.kind === 'exfat' && x.label?.toUpperCase() === 'INSTALL')
+    if (p) return p
+  }
+  return null
+}
 const q = (s: string): string => `'${s.replace(/'/g, "''")}'`
 const say = (kind: 'STEP' | 'OK', text: string): string => `Write-Output ${q(`${kind} ${text}`)}`
 

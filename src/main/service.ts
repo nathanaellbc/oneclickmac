@@ -1,6 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'fs'
+import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs'
+import { pipeline } from 'stream/promises'
 import { join, resolve } from 'path'
-import type { Backup, Disk, OcmApi, ScanResult, Settings } from '../shared/types'
+import type { Backup, CatalogEntry, Disk, InstallerState, OcmApi, ScanResult, Settings } from '../shared/types'
+import { gb } from '../shared/format'
+import { download as fetchPkg, sha1File, type AllGet, type RangeGet } from './download'
 import { appError, type AppError } from '../shared/envelope'
 import { loadCatalog } from './catalog'
 import { findSpace, makePlan } from './plan'
@@ -12,7 +15,7 @@ import { compare, listBackups, manifest } from './backups'
 import { cleanSettings, loadSettings, saveSettings } from './settings'
 import { appendLog } from './log'
 import type { Jobs, Say } from './jobs'
-import { diskScript } from './diskops'
+import { diskScript, findInstall } from './diskops'
 import { requireAdmin } from './admin'
 
 export interface ServiceDeps {
@@ -30,6 +33,22 @@ export interface ServiceDeps {
   isAdmin(): Promise<boolean>
   /** Runs a PowerShell script that changes something (see pswrite.ts). */
   ps(script: string, onLine?: (l: string) => void, signal?: AbortSignal): Promise<string>
+  getRange: RangeGet
+  getAll: AllGet
+  /** Free bytes on the drive that holds this path. */
+  freeBytes(path: string): number
+  /** A file from resources/scripts (mac-install.sh). */
+  resource(name: string): string
+  sleep(ms: number): Promise<void>
+  pickFile(): Promise<string | null>
+}
+const PKG = 'InstallAssistant.pkg', MARKER = 'InstallAssistant.ocm.json'
+const KEEP_SPARE = 5 * 1024 ** 3
+const RETRIES = 5
+/** Network trouble is retried; a failed check, a full disk or a stop is not. */
+const retryable = (e: unknown): boolean => {
+  const r = (e as { reason?: unknown })?.reason
+  return typeof r !== 'string' || /closed early|HTTP 5\d\d/.test(r)
 }
 export type Service = Omit<OcmApi, 'minimize' | 'close' | 'onJob'>
 
@@ -88,6 +107,48 @@ export function makeService(d: ServiceDeps): Service {
       return j
     } catch {
       return null
+    }
+  }
+
+  const readMarker = (root: string): InstallerState['ready'] | null => {
+    try { return JSON.parse(readFileSync(join(root, MARKER), 'utf8')) } catch { return null }
+  }
+  const installerState = async (): Promise<InstallerState> => {
+    const p = findInstall(await freshDisks())
+    if (!p?.letter) return { letter: null }
+    const root = d.driveRoot(p.letter)
+    const m = readMarker(root)
+    const size = (f: string): number => { try { return statSync(join(root, f)).size } catch { return 0 } }
+    let free: number | undefined
+    try { free = d.freeBytes(root) } catch { free = undefined }
+    return {
+      letter: p.letter, ...(free !== undefined ? { freeBytes: free } : {}),
+      ...(m && size(PKG) === m.sizeBytes ? { ready: m } : {}),
+      ...(size(`${PKG}.part`) ? { partialBytes: size(`${PKG}.part`) } : {})
+    }
+  }
+  /** After an installer is on INSTALL: the Recovery script beside it, and (if asked and there's room) a copy in the cache. */
+  const afterInstaller = async (root: string, v: CatalogEntry, say: Say): Promise<void> => {
+    writeFileSync(join(root, MARKER), JSON.stringify({ productId: v.productId, name: v.name, version: v.version, build: v.build, sizeBytes: v.sizeBytes, checkedAt: new Date().toISOString() }))
+    const sh = d.resource('mac-install.sh')
+    if (sh && existsSync(sh)) { copyFileSync(sh, join(root, 'mac-install.sh')); say('ok', 'Recovery script copied next to it') }
+    if (!settings().keepInstaller) return
+    const cacheDir = d.data('cache')
+    const free = d.freeBytes(d.data())
+    if (free < v.sizeBytes + KEEP_SPARE) { say('text', `No copy kept: the drive with oneclickmac’s data has ${gb(free)} free, and a copy needs ${gb(v.sizeBytes + KEEP_SPARE)} with room to spare.`); return }
+    mkdirSync(cacheDir, { recursive: true })
+    say('step', 'Keeping a copy for next time')
+    await pipeline(createReadStream(join(root, PKG)), createWriteStream(join(cacheDir, `InstallAssistant-${v.version}-${v.build}.pkg`)))
+    say('ok', 'Copy kept')
+  }
+  const progress = (say: Say): ((done: number, total: number) => void) => {
+    let last = -1, t = Date.now(), at = 0
+    return (done, total) => {
+      const pct = Math.floor((done / total) * 100)
+      if (pct === last) return
+      const now = Date.now(), mbs = now > t ? ((done - at) / 1024 ** 2) / ((now - t) / 1000) : 0
+      last = pct; t = now; at = done
+      say('progress', `${gb(done)} of ${gb(total)}${mbs > 0 && mbs < 10_000 ? ` · ${mbs.toFixed(1)} MB/s` : ''}`, pct)
     }
   }
 
@@ -195,6 +256,59 @@ export function makeService(d: ServiceDeps): Service {
       if (!dir) throw appError(`oneclickmac only opens folders, and this isn’t one: ${target}`)
       await d.open(target)
     },
-    async cancelJob() { d.jobs.cancel() }
+    async cancelJob() { d.jobs.cancel() },
+    installerState,
+    download(productId) {
+      return d.jobs.run('download', async (say, signal) => {
+        const v = (await catalog()).versions.find((x) => x.productId === productId)
+        if (!v) throw appError('That macOS is no longer in Apple’s catalog. Pick macOS again.')
+        const p = findInstall(await freshDisks())
+        if (!p?.letter) throw appError('Make room first: the installer goes onto the INSTALL partition, and there isn’t one yet.')
+        const root = d.driveRoot(p.letter), dest = join(root, PKG)
+        const m = readMarker(root)
+        if (m?.productId === v.productId && existsSync(dest) && statSync(dest).size === v.sizeBytes) { say('ok', `${v.name} ${v.version} is already on INSTALL and was checked`); return installerState() }
+        if (m && m.productId !== v.productId) { rmSync(dest, { force: true }); rmSync(join(root, MARKER), { force: true }); say('text', `Removed ${m.name} ${m.version} from INSTALL to make room`) }
+        const have = existsSync(`${dest}.part`) ? statSync(`${dest}.part`).size : 0
+        const free = d.freeBytes(root)
+        if (free + have < v.sizeBytes) throw appError(`INSTALL (${p.letter}:) has only ${gb(free)} free; ${v.name} ${v.version} needs ${gb(v.sizeBytes)}.`)
+        say('step', `Downloading ${v.name} ${v.version} (${v.build}) from Apple`)
+        for (let tries = 0; ; tries++) {
+          try {
+            await fetchPkg({ url: v.url, integrityUrl: v.integrityUrl, sizeBytes: v.sizeBytes, sha1: v.sha1, dest, getRange: d.getRange, getAll: d.getAll, signal, onProgress: progress(say), onStep: (t) => say('step', t) })
+            break
+          } catch (e) {
+            if (signal.aborted || !retryable(e) || tries >= RETRIES) throw e
+            say('text', `The connection dropped (${(e as Error).message}). Picking up again in 5 seconds (${tries + 1} of ${RETRIES}).`)
+            await d.sleep(5000)
+          }
+        }
+        say('ok', `Every piece and the whole file match Apple’s catalog`)
+        await afterInstaller(root, v, say)
+        return installerState()
+      })
+    },
+    async useLocalInstaller() {
+      const file = await d.pickFile()
+      if (!file) return null
+      return d.jobs.run('download', async (say, signal) => {
+        const size = statSync(file).size
+        const same = (await catalog()).versions.filter((v) => v.sizeBytes === size && v.sha1)
+        if (!same.length) throw appError('That file isn’t an InstallAssistant.pkg from Apple’s current catalog: its size matches none of them.')
+        const p = findInstall(await freshDisks())
+        if (!p?.letter) throw appError('Make room first: the installer goes onto the INSTALL partition, and there isn’t one yet.')
+        say('step', 'Checking the file against Apple’s catalog (SHA-1)')
+        const sha = await sha1File(file, (n) => progress(say)(n, size), signal)
+        const v = same.find((x) => x.sha1.toLowerCase() === sha)
+        if (!v) throw appError('That file’s SHA-1 matches nothing in Apple’s catalog. It may be damaged or changed; download it instead.')
+        say('ok', `It is ${v.name} ${v.version} (${v.build}), unchanged`)
+        const root = d.driveRoot(p.letter)
+        if (d.freeBytes(root) < size) throw appError(`INSTALL (${p.letter}:) has only ${gb(d.freeBytes(root))} free; this file needs ${gb(size)}.`)
+        say('step', 'Copying it onto INSTALL')
+        rmSync(join(root, MARKER), { force: true })
+        await pipeline(createReadStream(file), createWriteStream(join(root, PKG)), { signal })
+        await afterInstaller(root, v, say)
+        return installerState()
+      })
+    }
   }
 }

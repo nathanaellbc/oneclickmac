@@ -1,4 +1,4 @@
-import type { JobEvent, JobKind } from '../../shared/types'
+import type { InstallerState, JobEvent, JobKind } from '../../shared/types'
 import type { Backup, BiosGuide, Catalog, Disk, DiskPlan, MacVersion, OcmApi, ScanResult, Settings, SpaceCandidate, StickStatus } from '../../shared/types'
 
 /** Read-only data recorded from the author's PC on 2026-12-16; used by `npm run dev:fake` and the UI tests. */
@@ -141,6 +141,7 @@ export function fakeJobs(step = 250): { on(cb: (e: JobEvent) => void): () => voi
 export function makeFakeApi(delay = 300): OcmApi {
   let settings = structuredClone(fakeSettings)
   const jobs = fakeJobs(delay)
+  let installer: InstallerState = { letter: 'G', freeBytes: 20 * G }
   return {
     onJob: (cb) => jobs.on(cb),
     cancelJob: async () => jobs.cancel(),
@@ -157,6 +158,17 @@ export function makeFakeApi(delay = 300): OcmApi {
       return jobs.run('disk', [['step', 'Reading the disks again'], ['ok', 'The disks are as planned'], ...p.ops.map((o): [JobEvent['type'], string] => ['step', o.op === 'create' ? `Creating ${o.label} (${o.sizeGB} GB)` : o.op === 'delete' ? `Deleting partition ${o.partition}` : `Growing C: by ${'byGB' in o ? o.byGB : 0} GB`]), ['ok', 'INSTALL created']], { installLetter: 'G' })
     },
     stick: () => later(fakeStick, delay),
+    installerState: () => later(installer, delay),
+    download: async (productId) => {
+      const v = fakeCatalog.versions.find((x) => x.productId === productId)!
+      const steps: [JobEvent['type'], string, number?][] = [['step', `Downloading ${v.name} ${v.version} (${v.build}) from Apple`]]
+      for (let p = 0; p <= 100; p += 10) steps.push(['progress', `${(v.sizeBytes * p / 100 / G).toFixed(1)} GB of ${(v.sizeBytes / G).toFixed(1)} GB · 41.2 MB/s`, p])
+      steps.push(['ok', 'Every piece and the whole file match Apple’s catalog'])
+      await jobs.run('download', steps, null)
+      installer = { ...installer, ready: { productId, name: v.name, version: v.version, build: v.build, sizeBytes: v.sizeBytes, checkedAt: new Date().toISOString() } }
+      return structuredClone(installer)
+    },
+    useLocalInstaller: async () => null,
     bios: () => later(fakeBios, delay),
     backups: () => later(fakeBackups, delay),
     compareBackup: () => later({ files: 185, mismatched: [] }, delay),

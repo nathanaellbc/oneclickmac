@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { dirname, join } from 'path'
 import { readFileSync } from 'fs'
@@ -8,6 +8,8 @@ import { parseDisks } from '../../src/main/disks'
 import * as plist from 'plist'
 import { CATALOG_URL } from '../../src/main/catalog'
 import { Jobs } from '../../src/main/jobs'
+import { makeChunklist } from '../../src/main/chunklist'
+import { createHash } from 'crypto'
 
 const disks = parseDisks(JSON.parse(readFileSync('test/fixtures/disks.json', 'utf8')))
 function tree(files: Record<string, string>): string {
@@ -30,6 +32,12 @@ function setup(over: Partial<ServiceDeps> = {}) {
     jobs: new Jobs(() => {}),
     isAdmin: async () => true,
     ps: async () => { throw new Error('no PowerShell in tests') },
+    getRange: async () => { throw new Error('offline') },
+    getAll: async () => { throw new Error('offline') },
+    freeBytes: () => 100 * 1024 ** 3,
+    resource: () => '',
+    sleep: async () => {},
+    pickFile: async () => null,
     ...over
   }
   return { svc: makeService(deps), opened, data }
@@ -238,5 +246,64 @@ describe('making room for real', () => {
     await expect(svc.applyPlan('0-reuse', 120, 'ERASE', false)).rejects.toMatchObject({ reason: expect.stringMatching(/recovery key/) })
     expect(scripts).toEqual([])
     await expect(svc.applyPlan('0-reuse', 120, 'ERASE', true)).resolves.toEqual({ installLetter: 'G' })
+  })
+})
+
+describe('downloading macOS onto INSTALL', () => {
+  const pkg = Buffer.concat([Buffer.alloc(1000, 7), Buffer.alloc(500, 8)])
+  const integ = makeChunklist([pkg.subarray(0, 1000), pkg.subarray(1000)])
+  const sha1 = createHash('sha1').update(pkg).digest('hex')
+  const catalog = { fetchedAt: '2026-12-17T00:00:00Z', fromCache: false, versions: [{ name: 'macOS Sequoia', version: '15.8.4', build: '24H326', darwin: 24, productId: '142-73801', sizeBytes: pkg.length, url: 'https://x/InstallAssistant.pkg', sha1, integrityUrl: 'https://x/InstallAssistant.pkg.integrityDataV1' }] }
+  function dl(over: Partial<ServiceDeps> = {}, withInstall = true) {
+    const install = tree({})
+    const cache = tree({})
+    const ds = structuredClone(disks)
+    if (withInstall) ds[0].partitions.push({ disk: 0, number: 6, kind: 'exfat', label: 'INSTALL', letter: 'G', offset: 500 * 1024 ** 3, size: 20 * 1024 ** 3, free: 20 * 1024 ** 3 })
+    const s = setup({
+      readDisks: async () => structuredClone(ds),
+      driveRoot: (l) => (l === 'G' ? install : ''),
+      getAll: async (u) => (u.endsWith('integrityDataV1') ? integ : Buffer.from('')),
+      getRange: async (_u, a, b) => [pkg.subarray(a, b + 1)],
+      freeBytes: () => 100 * 1024 ** 3,
+      resource: (n) => (n === 'mac-install.sh' ? join(tree({ 'mac-install.sh': '#!/bin/sh' }), 'mac-install.sh') : ''),
+      ...over
+    })
+    writeFileSync(s.data && join(s.data, 'catalog.json'), JSON.stringify(catalog))
+    return { ...s, install, cache }
+  }
+
+  test('without an INSTALL partition it says to make room first', async () => {
+    const { svc } = dl({}, false)
+    await expect(svc.download('142-73801')).rejects.toMatchObject({ reason: expect.stringMatching(/Make room first/) })
+  })
+
+  test('downloads onto INSTALL, checks it, notes which macOS it is, and adds the Recovery script', async () => {
+    const { svc, install } = dl()
+    await svc.download('142-73801')
+    expect(readFileSync(join(install, 'InstallAssistant.pkg')).equals(pkg)).toBe(true)
+    expect(readFileSync(join(install, 'mac-install.sh'), 'utf8')).toBe('#!/bin/sh')
+    await expect(svc.installerState()).resolves.toMatchObject({ letter: 'G', ready: { productId: '142-73801', version: '15.8.4' } })
+  })
+
+  test('not enough room on INSTALL: refused before anything downloads', async () => {
+    let asked = 0
+    const { svc } = dl({ freeBytes: () => 100, getRange: async () => { asked++; return [] } })
+    await expect(svc.download('142-73801')).rejects.toMatchObject({ reason: expect.stringMatching(/has only/) })
+    expect(asked).toBe(0)
+  })
+
+  test('a copy is kept only when its drive has room for it plus 5 GB', async () => {
+    const { svc, data } = dl({ freeBytes: (p) => (p.startsWith(join(data0(), '')) ? 1024 : 100 * 1024 ** 3) })
+    function data0(): string { return data }
+    await svc.download('142-73801')
+    expect(existsSync(join(data, 'cache', 'InstallAssistant-15.8.4-24H326.pkg'))).toBe(false)
+  })
+
+  test('a dropped connection is picked up again automatically', async () => {
+    let calls = 0
+    const { svc, install } = dl({ getRange: async (_u, a, b) => { calls++; if (calls === 1) return (async function* () { yield pkg.subarray(a, a + 1000); throw new Error('socket hang up') })(); return [pkg.subarray(a, b + 1)] }, sleep: async () => {} })
+    await svc.download('142-73801')
+    expect(calls).toBe(2)
+    expect(readFileSync(join(install, 'InstallAssistant.pkg')).equals(pkg)).toBe(true)
   })
 })

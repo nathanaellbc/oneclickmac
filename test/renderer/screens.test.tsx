@@ -102,8 +102,8 @@ describe('Download macOS', () => {
     await open(/Download macOS/)
     expect(await screen.findByText('15,654,809,255 bytes')).toBeInTheDocument()
     expect(screen.getByText(/SHA-1 d02ea4817e8485199d8902c85a416ef50847cdcc/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /Start download/ }))
-    expect(toast()).toHaveTextContent(PHASE1)
+    expect(await screen.findByText('Not started')).toBeInTheDocument()
+    void user
   })
 })
 
@@ -228,5 +228,22 @@ describe('phase 2: making room', () => {
     await user.click(within(sheet).getByRole('button', { name: /Erase and make room/ }))
     expect(await within(sheet).findByText(/disks changed since you saw the plan/)).toBeInTheDocument()
     expect(within(sheet).queryByRole('button', { name: /Continue/ })).toBeNull()
+  })
+})
+
+describe('phase 2: download', () => {
+  test('Start download shows live progress and ends checked', async () => {
+    const { user, open } = setup()
+    await open(/Download macOS/)
+    await user.click(await screen.findByRole('button', { name: /Start download/ }))
+    expect(await screen.findByText('Checked', {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(screen.getByLabelText(/100% checked/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Downloaded/ })).toBeDisabled()
+  })
+  test('no INSTALL partition: download is off and points to Make room', async () => {
+    const { open } = setup({ installerState: async () => ({ letter: null }) })
+    await open(/Download macOS/)
+    expect(await screen.findByRole('button', { name: 'Make room first' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Start download/ })).toBeDisabled()
   })
 })

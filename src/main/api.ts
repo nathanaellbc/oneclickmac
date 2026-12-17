@@ -11,6 +11,8 @@ import { isAppUrl } from './window'
 import { Jobs } from './jobs'
 import { isAdmin } from './admin'
 import { runPowerShellScript } from './pswrite'
+import { httpAll, httpRange } from './download'
+import { statfsSync } from 'fs'
 
 /** Packaged: next to the app. Dev: the repo's resources folder. */
 const resources = (): string => (app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'resources'))
@@ -32,7 +34,18 @@ export function registerIpc(appUrl: string): void {
     driveRoot: (l) => `${l}:\\`,
     jobs: new Jobs((e) => { for (const w of BrowserWindow.getAllWindows()) if (isAppUrl(w.webContents.getURL(), appUrl)) w.webContents.send('ocm:job', e) }),
     isAdmin,
-    ps: runPowerShellScript
+    ps: runPowerShellScript,
+    getRange: httpRange,
+    getAll: httpAll,
+    freeBytes: (p) => { const s = statfsSync(p); return s.bavail * s.bsize },
+    resource: (n) => join(resources(), 'scripts', n),
+    sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+    pickFile: async () => {
+      const win = BrowserWindow.getFocusedWindow()
+      const opts = { title: 'Pick InstallAssistant.pkg', properties: ['openFile' as const], filters: [{ name: 'macOS installer', extensions: ['pkg'] }] }
+      const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+      return r.canceled ? null : (r.filePaths[0] ?? null)
+    }
   })
   for (const m of API_METHODS) {
     ipcMain.handle(`ocm:${m}`, (e, ...args: unknown[]) => wrap(async () => {
