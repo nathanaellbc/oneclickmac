@@ -11,7 +11,9 @@ import { findStick, stickStatus } from './stick'
 import { compare, listBackups, manifest } from './backups'
 import { cleanSettings, loadSettings, saveSettings } from './settings'
 import { appendLog } from './log'
-import type { Jobs } from './jobs'
+import type { Jobs, Say } from './jobs'
+import { diskScript } from './diskops'
+import { requireAdmin } from './admin'
 
 export interface ServiceDeps {
   engine: EngineConfig
@@ -40,6 +42,12 @@ const PREFERRED = 24
 const FRESH_BUILD_ONLY = /^(Wi-Fi|Bluetooth|Audio|USB):/
 const LOGS_TOKEN = '%localappdata%\\oneclickmac\\logs'
 type Plans = Record<number, PlanResult | AppError>
+/** PowerShell's STEP/OK lines become the window's steps; everything else is shown as plain text. */
+export function relay(l: string, say: Say): void {
+  const m = /^(STEP|OK) (.*)$/.exec(l)
+  if (m) say(m[1] === 'STEP' ? 'step' : 'ok', m[2])
+  else if (l.trim() && !/^[A-Z]+=/.test(l)) say('text', l)
+}
 const isPlan = (p: PlanResult | AppError | undefined): p is PlanResult => !!p && 'ok' in p && p.ok
 const asError = (e: unknown): AppError => {
   const o = e as Partial<AppError> & { message?: string }
@@ -51,6 +59,13 @@ export function makeService(d: ServiceDeps): Service {
   const lastFile = (): string => d.data('scan', 'last.json')
   let plans: Plans = {}
   let disksCache: Disk[] | null = null
+  /** The plan each dry run showed, by candidate and size: a real run must match it exactly. */
+  const shown = new Map<string, string>()
+  const planFor = (all: Disk[], id: string, macGB: number): ReturnType<typeof makePlan> => {
+    const c = findSpace(all).find((x) => x.id === id)
+    if (!c) throw appError('That place for macOS isn’t available any more. The disks changed since they were read; open Make room again.')
+    return makePlan(c, all, Number(macGB))
+  }
 
   const settings = (): Settings => loadSettings(settingsFile())
   const sources = (): string[] => settings().backupSources
@@ -116,10 +131,32 @@ export function makeService(d: ServiceDeps): Service {
     disks: freshDisks,
     async space() { return findSpace(await freshDisks()) },
     async plan(id, macGB) {
-      const all = disksCache ?? (await freshDisks())
-      const c = findSpace(all).find((x) => x.id === id)
-      if (!c) throw appError('That place for macOS isn’t available any more. The disks changed since they were read; open Make room again.')
-      return makePlan(c, all, Number(macGB))
+      return planFor(disksCache ?? (await freshDisks()), id, macGB)
+    },
+    async dryRunPlan(id, macGB) {
+      const all = await freshDisks()
+      const plan = planFor(all, id, macGB)
+      const script = diskScript(plan, all)
+      shown.set(`${id}:${plan.macGB}`, JSON.stringify(plan.ops))
+      return { plan, script }
+    },
+    applyPlan(id, macGB, word, haveKey) {
+      return d.jobs.run('disk', async (say) => {
+        await requireAdmin(d.isAdmin)
+        say('step', 'Reading the disks again')
+        const all = await freshDisks()
+        const plan = planFor(all, id, macGB)
+        const was = shown.get(`${id}:${plan.macGB}`)
+        if (!was) throw appError('Look at the plan first: press Make room… again. Nothing was changed.')
+        if (was !== JSON.stringify(plan.ops)) throw appError('The disks changed since you saw the plan. Nothing was changed. Look at the new plan and confirm again.')
+        if (String(word ?? '').trim() !== plan.confirmWord) throw appError(`Type ${plan.confirmWord} to confirm. Nothing was changed.`)
+        if ((plan.bitlockerWarning || plan.bitlockerUnknown) && haveKey !== true) throw appError('Confirm that you have the BitLocker recovery key first. Nothing was changed.')
+        say('ok', 'The disks are as planned')
+        const out = await d.ps(diskScript(plan, all), (l) => relay(l, say))
+        shown.clear()
+        disksCache = null
+        return { installLetter: /^INSTALL=([A-Za-z])/m.exec(out)?.[1]?.toUpperCase() ?? null }
+      })
     },
     async stick() {
       const list = await backups()

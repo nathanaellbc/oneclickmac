@@ -173,3 +173,70 @@ describe('before any scan', () => {
     await expect(svc.scan()).rejects.toMatchObject({ kind: 'engine', reason: expect.stringMatching(/1401 engine is missing/) })
   })
 })
+
+describe('making room for real', () => {
+  const G = 1024 ** 3
+  function room(over: Partial<ServiceDeps> = {}) {
+    let current = structuredClone(disks)
+    const scripts: string[] = []
+    const s = setup({
+      readDisks: async () => structuredClone(current),
+      ps: async (script, onLine) => { scripts.push(script); onLine?.('STEP Deleting partition 4 (APFS, 100 GB)'); return 'STEP x\nINSTALL=G' },
+      ...over
+    })
+    return { ...s, scripts, change: (f: (d: typeof current) => void) => f(current) }
+  }
+
+  test('the dry run returns the plan and the exact script, and changes nothing', async () => {
+    const { svc, scripts } = room()
+    const r = await svc.dryRunPlan('0-reuse', 120)
+    expect(r.plan.confirmWord).toBe('ERASE')
+    expect(r.script).toContain('Remove-Partition -DiskNumber 0 -PartitionNumber 4')
+    expect(scripts).toEqual([])
+  })
+
+  test('runs the same script after the typed word and returns the INSTALL letter', async () => {
+    const { svc, scripts } = room()
+    const { script } = await svc.dryRunPlan('0-reuse', 120)
+    await expect(svc.applyPlan('0-reuse', 120, 'ERASE', false)).resolves.toEqual({ installLetter: 'G' })
+    expect(scripts).toEqual([script])
+  })
+
+  test('a wrong word runs nothing', async () => {
+    const { svc, scripts } = room()
+    await svc.dryRunPlan('0-reuse', 120)
+    await expect(svc.applyPlan('0-reuse', 120, 'erase it', false)).rejects.toMatchObject({ reason: expect.stringMatching(/Type ERASE/) })
+    expect(scripts).toEqual([])
+  })
+
+  test('without a dry run first, nothing runs', async () => {
+    const { svc, scripts } = room()
+    await expect(svc.applyPlan('0-reuse', 120, 'ERASE', false)).rejects.toMatchObject({ reason: expect.stringMatching(/Look at the plan first/) })
+    expect(scripts).toEqual([])
+  })
+
+  test('disks that changed after the plan was shown stop the run before anything changes', async () => {
+    const { svc, scripts, change } = room()
+    await svc.dryRunPlan('0-reuse', 120)
+    change((ds) => { ds[0].partitions[4].size -= 5 * G })
+    await expect(svc.applyPlan('0-reuse', 120, 'ERASE', false)).rejects.toMatchObject({ reason: expect.stringMatching(/disks changed since you saw the plan/) })
+    expect(scripts).toEqual([])
+  })
+
+  test('not an administrator: refused before anything runs', async () => {
+    const { svc, scripts } = room({ isAdmin: async () => false })
+    await svc.dryRunPlan('0-reuse', 120)
+    await expect(svc.applyPlan('0-reuse', 120, 'ERASE', false)).rejects.toMatchObject({ reason: expect.stringMatching(/run as administrator/) })
+    expect(scripts).toEqual([])
+  })
+
+  test('BitLocker that is on or unknown needs the recovery-key confirmation', async () => {
+    const { svc, scripts, change } = room()
+    change((ds) => { ds[0].partitions[2].bitlocker = undefined })
+    const { plan } = await svc.dryRunPlan('0-reuse', 120)
+    expect(plan.bitlockerUnknown).toBe(true)
+    await expect(svc.applyPlan('0-reuse', 120, 'ERASE', false)).rejects.toMatchObject({ reason: expect.stringMatching(/recovery key/) })
+    expect(scripts).toEqual([])
+    await expect(svc.applyPlan('0-reuse', 120, 'ERASE', true)).resolves.toEqual({ installLetter: 'G' })
+  })
+})

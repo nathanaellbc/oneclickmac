@@ -2,12 +2,13 @@ export type PartKind = 'efi' | 'msr' | 'ntfs' | 'apfs' | 'fat32' | 'exfat' | 're
 export interface Partition { disk: number; number: number; letter?: string; kind: PartKind; label?: string; offset: number; size: number; free?: number; bitlocker?: boolean }
 export interface Disk { number: number; model: string; bus: string; style: 'GPT' | 'MBR' | 'RAW'; size: number; isSystem: boolean; isBoot: boolean; offline?: boolean; readOnly?: boolean; partitions: Partition[] }
 export type SpaceKind = 'reuse-apfs' | 'gap' | 'shrink' | 'none'
-export interface SpaceCandidate { id: string; disk: number; kind: SpaceKind; title: string; detail: string; availableGB: number; blockedReason?: string; partitions?: number[]; growsPartition?: number }
+export interface SpaceCandidate { id: string; disk: number; kind: SpaceKind; title: string; detail: string; availableGB: number; blockedReason?: string; partitions?: number[]; growsPartition?: number; /** Where the free run starts, in bytes (old macOS space and gaps). */ offset?: number }
 export type DiskOp =
   | { op: 'delete'; disk: number; partition: number; label: string; sizeGB: number }
   | { op: 'extend'; disk: number; partition: number; letter: string; byGB: number; toGB: number }
   | { op: 'shrink'; disk: number; partition: number; letter: string; byGB: number; toGB: number }
-  | { op: 'create'; disk: number; label: 'MACOS' | 'INSTALL'; sizeGB: number; fs: 'exFAT' }
+  /** MACOS says where it starts: right after a partition (once that one has been resized), or at a byte offset. INSTALL always follows MACOS. */
+  | { op: 'create'; disk: number; label: 'MACOS' | 'INSTALL'; sizeGB: number; fs: 'exFAT'; at?: { after: number } | { offset: number } }
 export interface DiskPlan { ops: DiskOp[]; confirmWord: 'ERASE' | 'SHRINK'; macGB: number; installGB: 20; backToWindowsGB: number; cAfterGB?: number; cFreeAfterGB?: number; bitlockerWarning: boolean; /** BitLocker state couldn't be read for the partition that changes. */ bitlockerUnknown?: boolean }
 export interface MacVersion { name: string; version: string; build: string; darwin: number; productId: string; sizeBytes: number; url: string; sha1: string; integrityUrl: string; allowed: boolean; recommended: boolean; reason?: string }
 export type CatalogEntry = Omit<MacVersion, 'allowed' | 'recommended' | 'reason'>
@@ -37,6 +38,10 @@ export interface OcmApi {
   disks(): Promise<Disk[]>
   space(): Promise<SpaceCandidate[]>
   plan(candidateId: string, macGB: number): Promise<DiskPlan>
+  /** The plan and the exact PowerShell it runs, from the disks as they are now. Changes nothing. */
+  dryRunPlan(candidateId: string, macGB: number): Promise<{ plan: DiskPlan; script: string }>
+  /** Runs the plan shown by the last dry run, after re-reading the disks. `word` must be the plan's confirm word. */
+  applyPlan(candidateId: string, macGB: number, word: string, haveRecoveryKey: boolean): Promise<{ installLetter: string | null }>
   stick(): Promise<StickStatus>
   bios(): Promise<BiosGuide>
   backups(): Promise<Backup[]>
@@ -53,4 +58,4 @@ export interface OcmApi {
   minimize(): void
   close(): void
 }
-export const API_METHODS = ['scan', 'lastScan', 'versions', 'disks', 'space', 'plan', 'stick', 'bios', 'backups', 'compareBackup', 'addBackupSource', 'settings', 'saveSettings', 'openPath', 'cancelJob'] as const
+export const API_METHODS = ['scan', 'lastScan', 'versions', 'disks', 'space', 'plan', 'dryRunPlan', 'applyPlan', 'stick', 'bios', 'backups', 'compareBackup', 'addBackupSource', 'settings', 'saveSettings', 'openPath', 'cancelJob'] as const

@@ -42,7 +42,7 @@ code, .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; f
 svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .num { font-variant-numeric: tabular-nums; }
 
-.app { width: 1340px; height: 860px; background: var(--win); border-radius: var(--r-xl); box-shadow: var(--shadow);
+.app { width: 1340px; height: 860px; background: var(--win); border-radius: var(--r-xl); box-shadow: var(--shadow); position: relative;
        display: grid; grid-template-columns: 236px minmax(0, 1fr) 330px; overflow: hidden; }
 
 /* rail */
@@ -325,3 +325,30 @@ table.hw { width: 100%; border-collapse: collapse; }
 .err svg { color: var(--red); width: 20px; height: 20px; margin-top: 1px; }
 .err b { display: block; margin-bottom: 4px; } .err p { margin: 0 0 12px; color: var(--ink-2); }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none !important; } }
+
+/* confirm sheet: every change is shown, typed for, then followed live */
+.sheet-wrap { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; border-radius: var(--r-xl);
+  background: color-mix(in srgb, var(--desk) 62%, transparent); animation: sheet-fade .35s var(--ease); }
+.sheet { width: 620px; max-height: 780px; overflow: auto; background: var(--win); border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--shadow);
+  padding: 24px 26px; display: flex; flex-direction: column; gap: 16px; animation: sheet-in .5s var(--ease); }
+.sheet-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sheet-h .icon-btn { width: 38px; height: 38px; border-color: transparent; }
+.sheet .list { padding: 0; }
+.link { color: var(--blue); font-weight: 700; font-size: 13px; padding: 0; }
+.link:hover { text-decoration: underline; }
+.script { margin: 10px 0 0; max-height: 220px; overflow: auto; background: var(--rail); border-radius: var(--r-s); padding: 12px 14px; font: 12px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--ink-2); white-space: pre-wrap; word-break: break-all; }
+.tick { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--ink-2); cursor: pointer; }
+.tick input { width: 17px; height: 17px; margin: 1px 0 0; accent-color: var(--blue); flex: none; }
+.word { display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; color: var(--ink-2); }
+.word input { font: 700 17px/1 var(--font); letter-spacing: .08em; padding: 13px 15px; border: 1.5px solid var(--line); border-radius: var(--r-s); background: var(--win); color: var(--ink); outline: none; }
+.word input:focus { border-color: var(--blue); }
+.prog { height: 8px; border-radius: 99px; background: var(--rail); overflow: hidden; }
+.prog i { display: block; height: 100%; background: var(--blue); border-radius: 99px; transition: width .6s var(--ease); }
+.feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; color: var(--ink-2); }
+.feed li { display: flex; gap: 10px; align-items: flex-start; }
+.feed li svg { width: 16px; height: 16px; color: var(--green); margin-top: 1px; }
+.feed li .dot { width: 8px; height: 8px; border-radius: 99px; background: var(--blue); margin: 6px 4px 0; flex: none; }
+.feed li.text, .feed li.progress { color: var(--ink-3); padding-left: 26px; font-size: 12.5px; }
+.go:disabled { opacity: .45; transform: none; }
+@keyframes sheet-fade { from { opacity: 0 } }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(14px) scale(.985) } }

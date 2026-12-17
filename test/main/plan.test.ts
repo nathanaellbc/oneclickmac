@@ -47,7 +47,7 @@ describe('the plan', () => {
     expect(p).toMatchObject({ confirmWord: 'ERASE', macGB: 120, installGB: 20, backToWindowsGB: 78, cAfterGB: 335.1, cFreeAfterGB: 87.3, bitlockerWarning: false })
     expect(p.ops[2]).toMatchObject({ op: 'extend', partition: 3, letter: 'C', byGB: 78, toGB: 335.1 })
     expect(p.ops.slice(3)).toEqual([
-      { op: 'create', disk: 0, label: 'MACOS', sizeGB: 120, fs: 'exFAT' },
+      { op: 'create', disk: 0, label: 'MACOS', sizeGB: 120, fs: 'exFAT', at: { after: 3 } },
       { op: 'create', disk: 0, label: 'INSTALL', sizeGB: 20, fs: 'exFAT' }
     ])
   })
@@ -80,7 +80,7 @@ describe('other PCs', () => {
     expect(p.bitlockerWarning).toBe(true)
     expect(p.ops).toEqual([
       { op: 'shrink', disk: 0, partition: 2, letter: 'C', byGB: 140, toGB: 859 },
-      { op: 'create', disk: 0, label: 'MACOS', sizeGB: 120, fs: 'exFAT' },
+      { op: 'create', disk: 0, label: 'MACOS', sizeGB: 120, fs: 'exFAT', at: { after: 2 } },
       { op: 'create', disk: 0, label: 'INSTALL', sizeGB: 20, fs: 'exFAT' }
     ])
   })
@@ -100,6 +100,8 @@ describe('other PCs', () => {
     const p = makePlan(g, [gap], 120)
     expect(p.confirmWord).toBe('SHRINK')
     expect(p.ops.map((o) => o.op)).toEqual(['create', 'create'])
+    // MACOS starts where the gap starts, on a 1 MiB boundary
+    expect(p.ops[0]).toMatchObject({ at: { offset: Math.ceil((0.2 * G + 700 * G) / 1024 ** 2) * 1024 ** 2 } })
   })
 })
 

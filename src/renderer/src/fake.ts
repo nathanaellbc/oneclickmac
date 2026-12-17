@@ -150,6 +150,12 @@ export function makeFakeApi(delay = 300): OcmApi {
     disks: () => later(fakeDisks, delay),
     space: () => later(fakeSpace, delay),
     plan: (_id, macGB) => later(fakePlan(macGB), 0),
+    dryRunPlan: (_id, macGB) => later({ plan: fakePlan(macGB), script: '# recorded data: the real app shows the exact PowerShell here\nRemove-Partition -DiskNumber 0 -PartitionNumber 4 -Confirm:$false' }, delay),
+    applyPlan: async (_id, macGB, word) => {
+      const p = fakePlan(macGB)
+      if (word !== p.confirmWord) throw Object.assign(new Error('word'), { kind: 'app', reason: `Type ${p.confirmWord} to confirm. Nothing was changed.` })
+      return jobs.run('disk', [['step', 'Reading the disks again'], ['ok', 'The disks are as planned'], ...p.ops.map((o): [JobEvent['type'], string] => ['step', o.op === 'create' ? `Creating ${o.label} (${o.sizeGB} GB)` : o.op === 'delete' ? `Deleting partition ${o.partition}` : `Growing C: by ${'byGB' in o ? o.byGB : 0} GB`]), ['ok', 'INSTALL created']], { installLetter: 'G' })
+    },
     stick: () => later(fakeStick, delay),
     bios: () => later(fakeBios, delay),
     backups: () => later(fakeBackups, delay),

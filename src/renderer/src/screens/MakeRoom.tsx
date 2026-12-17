@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../components/context'
 import { useReadAgainOnOpen, useRes } from '../components/data'
 import { ErrorCard, Skel } from '../components/bits'
+import { Confirm } from '../components/Confirm'
 import { Icon } from '../components/Icon'
 import { tween, useSlider } from '../components/motion'
 import { gbNum } from '../../../shared/format'
@@ -9,6 +10,15 @@ import type { Disk, DiskOp, DiskPlan, SpaceCandidate } from '../../../shared/typ
 
 const MIN = 60, INST = 20
 const KIND_ICON: Record<SpaceCandidate['kind'], string> = { 'reuse-apfs': 'disk', shrink: 'minus', gap: 'plus', none: 'x' }
+
+export function installPartition(disks?: Disk[]): { letter?: string; disk: number } | null {
+  for (const d of disks ?? []) {
+    if (/usb|sd|mmc|1394/i.test(d.bus)) continue
+    const p = d.partitions.find((x) => x.kind === 'exfat' && x.label?.toUpperCase() === 'INSTALL')
+    if (p) return { letter: p.letter, disk: d.number }
+  }
+  return null
+}
 
 function useRoom() {
   const { api, shared } = useApp()
@@ -24,7 +34,9 @@ function useRoom() {
   const part = cand && disk ? (partNo !== undefined ? disk.partitions.find((p) => p.number === partNo) : cand.kind === 'gap' ? disk.partitions.find((p) => p.kind === 'ntfs' && p.letter) : undefined) : undefined
   /** Space left over goes back to Windows only when the plan really grows a Windows partition. */
   const givesBack = cand?.kind === 'reuse-apfs' && cand.growsPartition !== undefined
-  return { space, reloadSpace, disks, reloadDisks, list, cand, max, mac, disk, part, givesBack }
+  /** Room already made: an INSTALL partition on an internal disk. */
+  const install = installPartition(disks.value)
+  return { space, reloadSpace, disks, reloadDisks, list, cand, max, mac, disk, part, givesBack, install }
 }
 
 /** The latest plan for (candidate, size); keeps showing the previous one while the next is on its way. */
@@ -37,8 +49,15 @@ function usePlan(id: string | null, mac: number): DiskPlan | null {
 }
 
 export function RoomMain(): React.JSX.Element {
-  const { go, setShared, shared } = useApp()
-  const { space, reloadSpace, disks, reloadDisks, list, cand, max, mac, part, givesBack } = useRoom()
+  const { api, go, setShared, shared, toast } = useApp()
+  const { space, reloadSpace, disks, reloadDisks, list, cand, max, mac, part, givesBack, install } = useRoom()
+  const [sheet, setSheet] = useState<{ plan: DiskPlan; script: string } | null>(null)
+  const [asking, setAsking] = useState(false)
+  const ask = (): void => {
+    if (!cand || asking) return
+    setAsking(true)
+    api.dryRunPlan(cand.id, mac).then(setSheet, (e) => toast(e?.reason ?? String(e))).finally(() => setAsking(false))
+  }
   useReadAgainOnOpen(space, reloadSpace)
   useReadAgainOnOpen(disks, reloadDisks)
   const plan = usePlan(cand?.id ?? null, mac)
@@ -116,8 +135,20 @@ export function RoomMain(): React.JSX.Element {
         <div className="seg-ctl" role="group" aria-label="Quick sizes" ref={group}><span className="pill" aria-hidden="true" ref={pill} />
           {presets.map((g) => <button key={g} className="sq" aria-pressed={g === mac} disabled={!cand} onClick={() => set(g)}>{g === max ? 'All' : String(g)}</button>)}
         </div>
-        <button className="go sq" disabled={!cand} onClick={() => { setShared({ macGB: mac }); go('usb') }}>Use <span className="num">{mac}</span> GB for macOS<Icon name="arrow" /></button>
+        {install
+          ? <button className="go sq" onClick={() => go('usb')}>Continue<Icon name="arrow" /></button>
+          : <button className="go sq" disabled={!cand || asking} onClick={ask}>Make room for <span className="num">{mac}</span> GB…<Icon name="arrow" /></button>}
       </div>
+      {install ? <div className="note sq"><Icon name="check" /><span>Room is already made: the INSTALL partition is {install.letter ? <b>{install.letter}:</b> : 'there'}. Nothing more changes here.</span></div> : null}
+      {sheet ? (
+        <Confirm title="Make room for macOS" runLabel={sheet.plan.confirmWord === 'ERASE' ? 'Erase and make room' : 'Make room'} word={sheet.plan.confirmWord} script={sheet.script}
+          lede={<>These steps run in this order. The disks are read again first: if anything changed since now, nothing runs.</>}
+          steps={<ul className="list">{sheet.plan.ops.map(opRow)}</ul>}
+          checks={sheet.plan.bitlockerWarning || sheet.plan.bitlockerUnknown ? [{ id: 'key', label: <>I have the BitLocker recovery key for {part?.letter ?? 'C'}: saved somewhere other than this PC.</> }] : undefined}
+          run={(w, c) => api.applyPlan(cand!.id, sheet.plan.macGB, w, !!c.key)}
+          onClose={() => { setSheet(null); reloadSpace(); reloadDisks() }}
+          onDone={() => { setSheet(null); setShared({ macGB: sheet.plan.macGB }); reloadSpace(); reloadDisks(); go('usb') }} />
+      ) : null}
       {plan?.bitlockerUnknown && !plan.bitlockerWarning ? <div className="note warn sq"><Icon name="lock" /><span>Couldn’t check whether {part?.letter ?? 'C'}: uses BitLocker. If it does, save its recovery key before anything changes: Windows may ask for it after the partitions move.</span></div> : null}
       {plan?.bitlockerWarning ? <div className="note warn sq"><Icon name="lock" /><span>{part?.letter ?? 'C'}: is encrypted with BitLocker. Save its recovery key before anything changes: Windows may ask for it after the partitions move.</span></div> : null}
       {cand && plan ? (
@@ -154,7 +185,7 @@ export function RoomSide(): React.JSX.Element {
       <p className="small">{plan ? `What happens when you type ${plan.confirmWord}, in this order.` : 'Pick a place for macOS to see the plan.'}</p>
       <ul className="list">{plan?.ops.map(opRow)}</ul>
       {plan ? <div className="note sq" style={{ margin: '0 14px 16px' }}><Icon name="shield" /><span>Untouched: {[efi ? `the EFI partition (partition ${efi.number})` : '', ...[...touched].filter((n) => disk?.partitions.find((p) => p.number === n)?.kind === 'ntfs').map((n) => `${disk?.partitions.find((p) => p.number === n)?.letter}:’s files`), ...letters].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1')}.</span></div> : null}
-      <p className="small">Phase 1 only shows the plan. Nothing on the disk changes.</p>
+      <p className="small">{plan ? `Nothing changes until you’ve seen these steps again and typed ${plan.confirmWord}.` : ''}</p>
     </>
   )
 }

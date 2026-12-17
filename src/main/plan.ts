@@ -8,6 +8,7 @@ export const MAC_DEFAULT = 120
 export const INSTALL_GB = 20
 export const NEED_GB = 80 // macOS minimum plus INSTALL
 export const WINDOWS_KEEP_GB = 25 // free space Windows keeps after a shrink
+const MIB = 1024 ** 2
 const SLACK = 2 * 1024 ** 2 // alignment slack when deciding two partitions touch
 
 const r1 = (n: number): number => Math.round(n * 10) / 10
@@ -74,13 +75,13 @@ export function findSpace(disks: Disk[]): SpaceCandidate[] {
       out.push({
         id: i === 0 ? `${d.number}-reuse` : `${d.number}-reuse-${i}`, disk: d.number, kind: 'reuse-apfs', title: 'Old macOS space',
         detail: `${d.model} · ${availableGB} GB in ${block.length === 1 ? 'one APFS partition' : `${block.length} APFS partitions`}${grow ? `, next to ${grow.letter}:` : ''}`,
-        availableGB, partitions: block.map((p) => p.number), growsPartition: grow?.number,
+        availableGB, partitions: block.map((p) => p.number), growsPartition: grow?.number, offset: run?.offset ?? block[0].offset,
         blockedReason: availableGB < NEED_GB ? `Only ${availableGB} GB of old macOS space. macOS needs ${NEED_GB} GB with the installer.` : undefined
       })
     })
     gaps(d).forEach((g, i) => {
       const availableGB = Math.floor(g.size / G)
-      if (availableGB >= NEED_GB) out.push({ id: `${d.number}-gap-${i}`, disk: d.number, kind: 'gap', title: 'Empty space', detail: `${d.model} · ${availableGB} GB not used by any partition`, availableGB })
+      if (availableGB >= NEED_GB) out.push({ id: `${d.number}-gap-${i}`, disk: d.number, kind: 'gap', title: 'Empty space', detail: `${d.model} · ${availableGB} GB not used by any partition`, availableGB, offset: g.offset })
       else if (availableGB >= BLOCKED_GAP_MIN_GB) out.push({ id: `${d.number}-gap-${i}`, disk: d.number, kind: 'gap', title: 'Empty space', detail: '', availableGB, blockedReason: `Only ${availableGB} GB not used by any partition on ${d.model}. macOS needs ${NEED_GB} GB with the installer.` })
     })
     for (const p of d.partitions.filter((x) => x.kind === 'ntfs' && x.letter && x.free !== undefined)) {
@@ -104,11 +105,13 @@ export function makePlan(c: SpaceCandidate, disks: Disk[], macGB: number): DiskP
   if (!d || !eligible(d)) throw appError(`Disk ${c.disk} can't hold macOS.`)
   const maxMac = c.availableGB - INSTALL_GB
   const mac = Math.max(MAC_MIN, Math.min(maxMac, Math.round(macGB)))
+  const part = (n?: number): Partition | undefined => d.partitions.find((p) => p.number === n)
+  const after = c.kind === 'shrink' ? c.partitions?.[0] : c.kind === 'reuse-apfs' ? part(c.growsPartition)?.number : undefined
+  const at = after !== undefined ? { after } : { offset: Math.ceil((c.offset ?? MIB) / MIB) * MIB }
   const create: DiskOp[] = [
-    { op: 'create', disk: d.number, label: 'MACOS', sizeGB: mac, fs: 'exFAT' },
+    { op: 'create', disk: d.number, label: 'MACOS', sizeGB: mac, fs: 'exFAT', at },
     { op: 'create', disk: d.number, label: 'INSTALL', sizeGB: INSTALL_GB, fs: 'exFAT' }
   ]
-  const part = (n?: number): Partition | undefined => d.partitions.find((p) => p.number === n)
 
   if (c.kind === 'reuse-apfs') {
     const grow = part(c.growsPartition)
