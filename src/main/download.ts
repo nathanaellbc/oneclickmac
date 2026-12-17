@@ -1,9 +1,9 @@
 import { createHash } from 'crypto'
-import { closeSync, createReadStream, existsSync, fstatSync, fsyncSync, ftruncateSync, openSync, readFileSync, renameSync, rmSync, writeFileSync, writeSync } from 'fs'
+import { closeSync, createReadStream, existsSync, fstatSync, fsyncSync, ftruncateSync, openSync, readFileSync, renameSync, rmSync, writeSync } from 'fs'
 import { appError } from '../shared/envelope'
 import { parseChunklist } from './chunklist'
 
-export type RangeGet = (url: string, start: number, end: number, signal?: AbortSignal) => Promise<AsyncIterable<Uint8Array>>
+export type RangeGet = (url: string, start: number, end: number, signal?: AbortSignal, stallMs?: number) => Promise<AsyncIterable<Uint8Array>>
 export type AllGet = (url: string, signal?: AbortSignal) => Promise<Buffer>
 export interface DownloadOpts {
   url: string; integrityUrl: string; sizeBytes: number; sha1: string
@@ -30,12 +30,12 @@ export function isNetworkTrouble(e: unknown): boolean {
 }
 
 /** Passes the body through, but gives up when nothing arrives for `ms` (a connection that stays open and sends nothing). */
-export async function* idleGuard(body: AsyncIterable<Uint8Array>, ms = STALL_MS): AsyncGenerator<Uint8Array> {
+export async function* idleGuard(body: AsyncIterable<Uint8Array>, ms = STALL_MS, onStall?: () => void): AsyncGenerator<Uint8Array> {
   const it = body[Symbol.asyncIterator]()
   try {
     for (;;) {
       let timer: ReturnType<typeof setTimeout> | undefined
-      const stall = new Promise<never>((_, no) => { timer = setTimeout(() => no(appError(`The connection to Apple stalled: nothing arrived for ${Math.round(ms / 1000)} seconds.`)), ms) })
+      const stall = new Promise<never>((_, no) => { timer = setTimeout(() => { no(appError(`The connection to Apple stalled: nothing arrived for ${Math.round(ms / 1000)} seconds.`)); onStall?.() }, ms) })
       try {
         const r = await Promise.race([it.next(), stall])
         if (r.done) return
@@ -47,19 +47,28 @@ export async function* idleGuard(body: AsyncIterable<Uint8Array>, ms = STALL_MS)
 
 /** Writes JSON to a temp file and renames it over the old one, so a crash never leaves half a file. */
 export function writeJsonAtomic(file: string, value: unknown): void {
-  writeFileSync(`${file}.tmp`, JSON.stringify(value))
-  renameSync(`${file}.tmp`, file)
+  const fd = openSync(`${file}.tmp`, 'w')
+  try { writeSync(fd, JSON.stringify(value)); fsyncSync(fd) } finally { closeSync(fd) }
+  // Antivirus or the indexer can hold the old file for a moment: try the rename a few times before giving up.
+  for (let i = 0; ; i++) {
+    try { renameSync(`${file}.tmp`, file); return } catch (e) {
+      if (i >= 4 || !['EPERM', 'EBUSY', 'EACCES'].includes((e as { code?: string }).code ?? '')) throw e
+      const until = Date.now() + 100; while (Date.now() < until) { /* short wait; this runs once per 10 MB piece */ }
+    }
+  }
 }
 
 /** One request from `start` to the end; Apple's CDN must answer with exactly that part (206), or nothing is kept. */
-export const httpRange: RangeGet = async (url, start, end, signal) => {
-  const r = await fetch(url, { headers: { Range: `bytes=${start}-${end}` }, signal })
+export const httpRange: RangeGet = async (url, start, end, signal, stallMs = STALL_MS) => {
+  // Its own controller, so a stall closes this connection without stopping the whole job.
+  const own = new AbortController()
+  const r = await fetch(url, { headers: { Range: `bytes=${start}-${end}` }, signal: signal ? AbortSignal.any([signal, own.signal]) : own.signal })
   if (r.status !== 206 || !(r.headers.get('content-range') ?? '').startsWith(`bytes ${start}-`)) {
     await r.body?.cancel().catch(() => {})
     throw appError(`Apple’s server didn’t send the part asked for (HTTP ${r.status}, it ignored the byte range). Nothing bad was kept; try again later.`)
   }
   if (!r.body) throw appError('Apple’s server sent an empty answer.')
-  return idleGuard(r.body as unknown as AsyncIterable<Uint8Array>)
+  return idleGuard(r.body as unknown as AsyncIterable<Uint8Array>, stallMs, () => own.abort())
 }
 export const httpAll: AllGet = async (url, signal) => {
   const r = await fetch(url, { signal: signal ?? AbortSignal.timeout(60_000) })

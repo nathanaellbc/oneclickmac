@@ -21,14 +21,15 @@ the EFI; oneclickmac adds the disk preparation, the offline installer and the Re
 
 ## Install
 
-Download `oneclickmac-<version>-setup.exe` from Releases and run it. Windows asks for administrator rights each time
-oneclickmac starts, because it changes partitions. The installer is not code-signed, so SmartScreen may warn the
+Download `oneclickmac-<version>-setup.exe` from Releases and run it. It installs into Program Files, where only an
+administrator can change it, because Windows asks for administrator rights each time oneclickmac starts: it changes
+partitions. The installer is not code-signed, so SmartScreen may warn the
 first time: choose **More info › Run anyway**.
 
 ## The steps in the app
 
 1. **Check this PC.** 1401 scans the hardware and says which macOS versions it can run, and what needs a driver.
-2. **Pick macOS.** The newest version this PC supports is preselected.
+2. **Pick macOS.** macOS 15 Sequoia is preselected if this PC can run it, otherwise the newest version it supports.
 3. **Make room.** Pick where macOS goes: old macOS space, free space, or shrink C:. oneclickmac shows the plan and
    the exact PowerShell, then makes MACOS (exFAT, no drive letter) and INSTALL (exFAT, 20 GB). BitLocker? Have the
    recovery key ready.

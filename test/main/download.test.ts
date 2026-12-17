@@ -15,10 +15,11 @@ const integrity = makeChunklist(sizes.map((s, i) => file.subarray(sizes.slice(0,
 const sha1 = createHash('sha1').update(file).digest('hex')
 
 let server: Server, base = ''
-const served: { ranges: string[]; corruptOnce: number | null; ignoreRange: boolean; dropAfter: number | null } = { ranges: [], corruptOnce: null, ignoreRange: false, dropAfter: null }
+const served: { ranges: string[]; corruptOnce: number | null; ignoreRange: boolean; dropAfter: number | null; stall?: boolean; closed?: boolean } = { ranges: [], corruptOnce: null, ignoreRange: false, dropAfter: null }
 beforeAll(async () => {
   server = createServer((req, res) => {
     if (req.url === '/x.pkg.integrityDataV1') { res.end(integrity); return }
+    if (req.url === '/stall.pkg') { served.closed = false; req.socket.on('close', () => { served.closed = true }); res.writeHead(206, { 'content-range': 'bytes 0-9/10', 'content-length': 10 }); res.write(Buffer.alloc(1)); return }
     const m = /bytes=(\d+)-(\d+)/.exec(req.headers.range ?? '')
     if (!m || served.ignoreRange) { res.writeHead(200, { 'content-length': file.length }); res.end(file); return }
     const a = Number(m[1]), b = Number(m[2])
@@ -154,5 +155,14 @@ describe('phase 3 fixes: what counts as network trouble, and a stalled connectio
     writeJsonAtomic(join(dir, 's.json'), { url: 'u', verified: 3 })
     expect(JSON.parse(readFileSync(join(dir, 's.json'), 'utf8'))).toEqual({ url: 'u', verified: 3 })
     expect(existsSync(join(dir, 's.json.tmp'))).toBe(false)
+  })
+})
+
+describe('phase 3 review: a stalled connection is closed', () => {
+  test('httpRange gives up after the idle time and closes the socket', async () => {
+    const body = await httpRange(`${base}/stall.pkg`, 0, 9, undefined, 150)
+    await expect((async () => { for await (const c of body) void c })()).rejects.toMatchObject({ reason: expect.stringMatching(/stalled/) })
+    for (let i = 0; i < 50 && !served.closed; i++) await new Promise((r) => setTimeout(r, 20))
+    expect(served.closed).toBe(true)
   })
 })

@@ -313,8 +313,25 @@ describe('downloading macOS onto INSTALL', () => {
   test('a full disk is not retried as a dropped connection', async () => {
     let waits = 0
     const { svc } = dl({ getRange: async () => { throw Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' }) }, sleep: async () => { waits++ } })
-    await expect(svc.download('142-73801')).rejects.toBeDefined()
+    await expect(svc.download('142-73801')).rejects.toMatchObject({ message: expect.stringMatching(/ENOSPC/) })
     expect(waits).toBe(0)
+  })
+  test('I already have it, stopped during the copy: says Stopped and leaves no half copy', async () => {
+    const file = join(tree({ 'InstallAssistant.pkg': '' }), 'InstallAssistant.pkg')
+    writeFileSync(file, pkg)
+    let svcRef: { cancelJob(): Promise<void> } | null = null
+    const { svc, install } = dl({ pickFile: async () => file, freeBytes: () => { void svcRef?.cancelJob(); return 100 * 1024 ** 3 } })
+    svcRef = svc
+    await expect(svc.useLocalInstaller()).rejects.toMatchObject({ reason: expect.stringMatching(/^Stopped\. Nothing was kept/) })
+    expect(readdirSync(install).filter((f) => f.includes('.copy'))).toEqual([])
+  })
+  test('I already have it: old installer, unfinished download and a stale copy are cleared first', async () => {
+    const file = join(tree({ 'InstallAssistant.pkg': '' }), 'InstallAssistant.pkg')
+    writeFileSync(file, pkg)
+    const { svc, install } = dl({ pickFile: async () => file })
+    for (const f of ['InstallAssistant.pkg', 'InstallAssistant.pkg.part', 'InstallAssistant.pkg.copy']) writeFileSync(join(install, f), 'old')
+    await svc.useLocalInstaller()
+    expect(readdirSync(install).filter((f) => /\.(part|copy)$/.test(f))).toEqual([])
   })
   test('I already have it: the space the old installer frees counts, and the copy is checked again', async () => {
     const file = join(tree({ 'InstallAssistant.pkg': '' }), 'InstallAssistant.pkg')

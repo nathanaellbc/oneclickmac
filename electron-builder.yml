@@ -26,6 +26,10 @@ win:
   requestedExecutionLevel: requireAdministrator
   target: nsis
 nsis:
+  # requireAdministrator app: install under Program Files, which only administrators can change
+  perMachine: true
+  oneClick: false
+  allowToChangeInstallationDirectory: false
   artifactName: ${name}-${version}-setup.${ext}
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}

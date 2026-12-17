@@ -93,7 +93,7 @@ describe('phase 3 fixes: the disk is checked by its id too', () => {
     const ds = parseDisks(raw)
     expect(ds.find((d) => d.number === 0)!.uid).toBe('NVME-ADATA-123')
     const s = diskScript(makePlan(findSpace(ds).find((x) => x.kind === 'reuse-apfs')!, ds, 120), ds)
-    expect(at(s, "$d.UniqueId -ne 'NVME-ADATA-123'")).toBeLessThan(at(s, 'function Assert-Part'))
+    expect(at(s, '"$($d.UniqueId)".Trim() -ne \'NVME-ADATA-123\'')).toBeLessThan(at(s, 'function Assert-Part'))
     expect(diskScript(reusePlan(), disks)).not.toContain('$d.UniqueId')
   })
   test('INSTALL is removed only when it is the 20 GB one (oneclickmac’s or the Hackintosh-Kit’s)', () => {

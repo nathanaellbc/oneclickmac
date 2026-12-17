@@ -58,7 +58,7 @@ if (-not $same) {
   $named = @(Get-Disk | Where-Object { $sn -and (($_.SerialNumber + '').Trim() -eq $sn) })
   $same = ($twins.Count -eq 1 -and $twins[0].Number -eq ${n} -and $named.Count -eq 0)
 }
-${uid ? `if ($d.UniqueId -ne ${q(uid)}) { throw 'Disk ${n} is not the USB stick you picked any more (its id changed). Nothing was erased.' }
+${uid ? `if ("$($d.UniqueId)".Trim() -ne ${q(uid)}) { throw 'Disk ${n} is not the USB stick you picked any more (its id changed). Nothing was erased.' }
 ` : ''}if (-not $same -or $d.Size -ne ${d.Size} -or $d.FriendlyName -ne ${q(d.FriendlyName)} -or $d.BusType -ne 'USB' -or $d.IsBoot -or $d.IsSystem) {
   throw 'Disk ${n} is not the USB stick you picked any more. Nothing was erased.'
 }

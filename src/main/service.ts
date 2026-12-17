@@ -161,8 +161,14 @@ export function makeService(d: ServiceDeps): Service {
     mkdirSync(cacheDir, { recursive: true })
     say('step', 'Keeping a copy for next time')
     const keep = join(cacheDir, `InstallAssistant-${v.version}-${v.build}.pkg`)
-    await pipeline(createReadStream(join(root, PKG)), createWriteStream(`${keep}.part`))
-    renameSync(`${keep}.part`, keep)
+    try {
+      await pipeline(createReadStream(join(root, PKG)), createWriteStream(`${keep}.part`))
+      renameSync(`${keep}.part`, keep)
+    } catch (e) {
+      rmSync(`${keep}.part`, { force: true })
+      say('text', `No copy kept: ${(e as Error).message}`)
+      return
+    }
     say('ok', 'Copy kept')
   }
   const progress = (say: Say): ((done: number, total: number) => void) => {
@@ -299,6 +305,7 @@ export function makeService(d: ServiceDeps): Service {
         const why = whyNotStick(disk)
         if (why.length) throw appError(`That disk can’t be erased: ${why.join('; ')}. Nothing was erased.`)
         let root: string
+        let writtenDisk = disk.Number
         if (o.source === 'backup') {
           const b = (await backups()).find((x) => x.id === o.backupId)
           if (!b) throw appError('That backup folder is gone. Nothing was erased.')
@@ -346,7 +353,8 @@ export function makeService(d: ServiceDeps): Service {
           // The stick just written, found again by its id: never another stick named 1401 (the user's own may be plugged in).
           const again = refind(await d.usbList(), { uid: o.uid, size: o.sizeBytes, model: o.model })
           const part = again ? (await freshDisks()).find((x) => x.number === again.Number)?.partitions.find((p) => p.kind === 'fat32' && p.letter && p.label?.toUpperCase() === '1401') : undefined
-          if (!part?.letter) throw appError('1401 wrote the stick, but Windows doesn’t show its 1401 drive now. Unplug it, plug it in again and check.')
+          if (!part?.letter || !again) throw appError('1401 wrote the stick, but Windows doesn’t show its 1401 drive now. Unplug it, plug it in again and check.')
+          writtenDisk = again.Number
           root = d.driveRoot(part.letter)
           const cfg = join(root, 'EFI', 'OC', 'config.plist')
           const st = settings()
@@ -357,7 +365,7 @@ export function makeService(d: ServiceDeps): Service {
         if (o.source === 'fresh') await backUp(root, `fresh-darwin${o.darwin}`, say)
         disksCache = null
         const list = await backups()
-        return stickStatus(await freshDisks(), o.source === 'backup' ? list.find((x) => x.id === o.backupId) : list[0], d.driveRoot, disk.Number)
+        return stickStatus(await freshDisks(), o.source === 'backup' ? list.find((x) => x.id === o.backupId) : list[0], d.driveRoot, writtenDisk)
       })
     },
     restart(toFirmware) {
@@ -430,7 +438,8 @@ export function makeService(d: ServiceDeps): Service {
         const p = findInstall(await freshDisks())
         if (!p?.letter) throw appError('Make room first: the installer goes onto the INSTALL partition, and there isn’t one yet.')
         say('step', 'Checking the file against Apple’s catalog (SHA-1)')
-        const sha = await sha1File(file, (n) => progress(say)(n, size), signal)
+        const tick = progress(say)
+        const sha = await sha1File(file, (n) => tick(n, size), signal)
         const v = same.find((x) => x.sha1.toLowerCase() === sha)
         if (!v) throw appError('That file’s SHA-1 matches nothing in Apple’s catalog. It may be damaged or changed; download it instead.')
         say('ok', `It is ${v.name} ${v.version} (${v.build}), unchanged`)
@@ -440,13 +449,20 @@ export function makeService(d: ServiceDeps): Service {
         const free = d.freeBytes(root) + freed
         if (free < size) throw appError(`INSTALL (${p.letter}:) has only ${gb(free)} free; this file needs ${gb(size)}.`)
         say('step', 'Copying it onto INSTALL')
-        rmSync(join(root, MARKER), { force: true })
-        rmSync(join(root, `${PKG}.part`), { force: true })
-        await pipeline(createReadStream(file), createWriteStream(join(root, `${PKG}.copy`)), { signal })
-        say('step', 'Checking the copy on INSTALL (SHA-1)')
-        const copied = await sha1File(join(root, `${PKG}.copy`), (n) => progress(say)(n, size), signal)
-        if (copied !== sha) { rmSync(join(root, `${PKG}.copy`), { force: true }); throw appError('The copy on INSTALL doesn’t match the file you picked. It was deleted; INSTALL may be failing, so try again.') }
-        renameSync(join(root, `${PKG}.copy`), join(root, PKG))
+        // Everything this replaces goes first, so the space counted as free above really is free during the copy.
+        for (const f of [MARKER, PKG, `${PKG}.part`, `${PKG}.ocm-state.json`, `${PKG}.copy`]) rmSync(join(root, f), { force: true })
+        const copy = join(root, `${PKG}.copy`)
+        try {
+          await pipeline(createReadStream(file), createWriteStream(copy), { signal })
+          say('step', 'Checking the copy on INSTALL (SHA-1)')
+          const copied = await sha1File(copy, (n) => tick(n, size), signal)
+          if (copied !== sha) throw appError('The copy on INSTALL doesn’t match the file you picked. It was deleted; INSTALL may be failing, so try again.')
+        } catch (e) {
+          rmSync(copy, { force: true })
+          if (signal.aborted) throw appError('Stopped. Nothing was kept; pick the file again to copy it.')
+          throw e
+        }
+        renameSync(copy, join(root, PKG))
         await afterInstaller(root, v, say)
         return installerState()
       })

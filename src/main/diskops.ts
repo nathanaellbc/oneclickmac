@@ -50,7 +50,7 @@ export function diskScript(plan: DiskPlan, disks: Disk[]): string {
   }
   const lines: string[] = [
     `$d = Get-Disk -Number ${n}`,
-    ...(d.uid ? [`if ($d.UniqueId -ne ${q(d.uid)}) { throw 'Disk ${n} is a different disk now (its id changed). Nothing was changed.' }`] : []),
+    ...(d.uid ? [`if ("$($d.UniqueId)".Trim() -ne ${q(d.uid)}) { throw 'Disk ${n} is a different disk now (its id changed). Nothing was changed.' }`] : []),
     `if (-not $d -or $d.PartitionStyle -ne 'GPT' -or $d.BusType -in @('USB', 'SD', 'MMC', '1394') -or $d.IsReadOnly -or $d.IsOffline -or $d.Size -ne ${d.size}) { throw 'Disk ${n} changed since the plan was made. Nothing was changed.' }`,
     `function Assert-Part($num, $type, $size) {`,
     `  $p = Get-Partition -DiskNumber ${n} -PartitionNumber $num -ErrorAction SilentlyContinue`,

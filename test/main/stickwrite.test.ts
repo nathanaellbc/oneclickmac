@@ -132,8 +132,8 @@ describe('review fixes: the right stick, and room on it', () => {
     expect(refind([other], { uid: stick.UniqueId, size: stick.Size, model: stick.FriendlyName })).toBeNull()
     expect(refind([other], { uid: '', size: stick.Size, model: stick.FriendlyName })?.Number).toBe(3)
     const s = formatStickScript(stick)
-    expect(s.indexOf("$d.UniqueId -ne 'USBSTOR\\DISK&VEN_SANDISK'")).toBeGreaterThan(0)
-    expect(s.indexOf('$d.UniqueId -ne')).toBeLessThan(s.indexOf('Clear-Disk'))
+    expect(s.indexOf('"$($d.UniqueId)".Trim() -ne \'USBSTOR\\DISK&VEN_SANDISK\'')).toBeGreaterThan(0)
+    expect(s.indexOf('.Trim() -ne')).toBeLessThan(s.indexOf('Clear-Disk'))
   })
   test('the partition size a backup must fit in', () => {
     expect(stickPartBytes(stick.Size)).toBe(stick.Size - 64 * M)
